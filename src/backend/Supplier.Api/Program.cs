@@ -95,8 +95,7 @@ auth.MapPost("/login", async (LoginRequest request, LegacyAuthService service,
 
 auth.MapGet("/me", (ClaimsPrincipal principal) =>
 {
-    var userName = principal.Identity?.Name;
-    if (string.IsNullOrWhiteSpace(userName)) userName = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+    var userName = principal.FindFirstValue(ClaimTypes.NameIdentifier);
     return Results.Ok(new
     {
         userName,
