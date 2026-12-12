@@ -20,7 +20,7 @@ public sealed record LegacyAccessGroup(
     IReadOnlyList<string> Reports,
     IReadOnlyList<decimal> UserIds);
 
-internal sealed record AccessGroupRow(
+public sealed record AccessGroupRow(
     decimal GroupAccessTaminKonandehSN,
     string? GroupAccessTaminKonandehNO,
     string? GroupAccessTaminKonandehDS,
