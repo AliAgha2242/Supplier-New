@@ -75,7 +75,7 @@ auth.MapPost("/login", async (LoginRequest request, LegacyAuthService service,
     var claims = new List<Claim>
     {
         new(ClaimTypes.NameIdentifier, user.UserName),
-        new(ClaimTypes.Name, user.TaminKonandehDs),
+        new(ClaimTypes.Name, user.TaminKonandehDs ?? user.UserName),
         new("TaminKonandehSN", user.TaminKonandehSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("TaminKonandehLoginSN", user.TaminKonandehLoginSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("IsAdmin", (user.IsAdmin ?? false).ToString())
@@ -89,7 +89,7 @@ auth.MapPost("/login", async (LoginRequest request, LegacyAuthService service,
     return Results.Ok(new
     {
         userName = user.UserName,
-        displayName = user.TaminKonandehDs,
+        displayName = user.TaminKonandehDs ?? user.UserName,
         taminKonandehSN = user.TaminKonandehSN,
         isAdmin = user.IsAdmin ?? false
     });
