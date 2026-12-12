@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Activity, ArrowDownLeft, ArrowUpLeft, Bell, Building2, CalendarDays, Check,
   ChevronDown, ChevronLeft, Command, LayoutDashboard, Menu, Moon, MoreHorizontal,
@@ -69,7 +69,7 @@ export default function App() {
       .finally(() => setAuthLoading(false));
   }, []);
 
-  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setLoginError("");
     setLoginLoading(true);
