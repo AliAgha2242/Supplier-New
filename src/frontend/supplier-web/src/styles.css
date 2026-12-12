@@ -19,3 +19,15 @@
 .sidebar.collapsed .nav-link{padding:12px 0}
 .sidebar.collapsed .profile{padding-top:16px}
 @media(max-width:900px){.sidebar.collapsed .brand-copy,.sidebar.collapsed .workspace-copy,.sidebar.collapsed .workspace>svg,.sidebar.collapsed .nav-group>label,.sidebar.collapsed .nav-link span,.sidebar.collapsed .support,.sidebar.collapsed .profile-copy,.sidebar.collapsed .profile .icon-btn{display:initial}.sidebar.collapsed .brand{justify-content:flex-start}.sidebar.collapsed .workspace,.sidebar.collapsed .nav-link,.sidebar.collapsed .profile{justify-content:initial}.sidebar.collapsed .workspace{padding:10px}.sidebar.collapsed .nav-link{padding:11px 12px}}
+
+
+/* Module pages opened from the sidebar */
+.module-page{animation:module-enter .2s ease both}
+@keyframes module-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.module-welcome{align-items:center;margin-bottom:20px}
+.module-welcome h1{margin-top:9px}
+.module-table{min-height:250px}
+.module-tag{display:inline-flex;align-items:center;padding:6px 10px;border-radius:20px;background:var(--accent-soft);color:var(--accent);font-size:calc(10px * var(--font-scale,1));font-weight:700}
+.module-table tbody tr:hover{background:var(--surface-2)}
+.text-action{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+@media(max-width:580px){.module-welcome{align-items:flex-start}.module-welcome .actions{width:100%}.module-welcome .actions button{width:100%}.table-foot{gap:10px;align-items:flex-start;flex-direction:column}}
