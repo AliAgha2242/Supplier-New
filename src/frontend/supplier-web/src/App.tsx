@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 
 type Theme = "light" | "dark" | "system";
-type SessionUser = { userName: string; displayName: string; taminKonandehSN: number; isAdmin: boolean };
+type SessionUser = { userName: string; displayName: string; taminKonandehSN: number | string; isAdmin: boolean };
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 type Accent = "violet" | "blue" | "emerald" | "rose" | "amber";
 type Preferences = { theme: Theme; accent: Accent; density: "comfortable" | "compact"; fontScale: number; sidebarCollapsed: boolean };
@@ -130,7 +130,7 @@ export default function App() {
         <div className="welcome"><div><span className="date-line"><i/> محیط عملیاتی</span><h1>سلام، {sessionUser.displayName || sessionUser.userName}</h1><p>ورود شما با موفقیت انجام شد.</p></div></div>
         <section className="panel api-status-panel"><div className="api-status-icon"><Activity size={24}/></div><div><h2>احراز هویت به سرویس اصلی متصل است</h2><p>اطلاعات کسب‌وکار و شاخص‌های داشبورد تا زمان تعریف endpointهای واقعی نمایش داده نمی‌شوند؛ هیچ داده نمونه‌ای به‌عنوان اطلاعات عملیاتی نشان داده نمی‌شود.</p><span className="module-tag">منتظر اتصال APIهای کسب‌وکار</span></div></section>
         <footer>© Supplier · پنل مدیریت</footer>
-         : <section className="module-page">
+        </> : <section className="module-page">
           <div className="welcome module-welcome">
             <div><span className="date-line"><i/> بخش مدیریت</span><h1>{active}</h1><p>{selectedPage?.description ?? "مدیریت و مشاهده اطلاعات این بخش"}</p></div>
             <div className="actions"><button className="btn primary" onClick={() => { if (active === "تنظیمات سیستم") setSettings(true); else window.alert("این عملیات پس از اتصال به سرویس‌های اصلی فعال می‌شود."); }}>{active === "تنظیمات سیستم" ? "شخصی‌سازی ظاهر" : selectedPage?.action ?? "افزودن مورد جدید"}</button></div>
