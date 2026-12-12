@@ -6,6 +6,8 @@ import {
 } from "lucide-react";
 
 type Theme = "light" | "dark" | "system";
+type SessionUser = { userName: string; displayName: string; taminKonandehSN: number; isAdmin: boolean };
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 type Accent = "violet" | "blue" | "emerald" | "rose" | "amber";
 type Preferences = { theme: Theme; accent: Accent; density: "comfortable" | "compact"; fontScale: number; sidebarCollapsed: boolean };
 const defaults: Preferences = { theme: "light", accent: "violet", density: "comfortable", fontScale: 110, sidebarCollapsed: false };
@@ -53,6 +55,43 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [active, setActive] = useState("داشبورد");
   const [search, setSearch] = useState("");
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [userNameInput, setUserNameInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/auth/me`, { credentials: "include" })
+      .then(async response => response.ok ? setSessionUser(await response.json()) : setSessionUser(null))
+      .catch(() => setSessionUser(null))
+      .finally(() => setAuthLoading(false));
+  }, []);
+
+  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoginError("");
+    setLoginLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/auth/login`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userName: userNameInput, password: passwordInput })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message ?? "ورود انجام نشد. اتصال API را بررسی کنید.");
+      setSessionUser(result as SessionUser);
+      setPasswordInput("");
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : "ارتباط با سرویس ورود برقرار نشد.");
+    } finally { setLoginLoading(false); }
+  };
+
+  const handleLogout = async () => {
+    try { await fetch(`${API_BASE}/api/auth/logout`, { method: "POST", credentials: "include" }); }
+    finally { setSessionUser(null); setActive("داشبورد"); }
+  };
   useEffect(() => {
     localStorage.setItem("supplier.preferences.v1", JSON.stringify(prefs));
     const dark = prefs.theme === "dark" || (prefs.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -66,25 +105,32 @@ export default function App() {
   const selectedPage = modulePages[active];
   const selectedRows = selectedPage?.rows.filter(row => row.join(" ").toLocaleLowerCase().includes(search.toLocaleLowerCase())) ?? [];
 
+  if (authLoading) return <div className="auth-screen"><div className="auth-card"><div className="brand-mark"><Command size={22}/></div><h1>Supplier</h1><p>در حال بررسی نشست کاربری...</p></div></div>;
+  if (!sessionUser) return <div className="auth-screen"><form className="auth-card" onSubmit={handleLogin}>
+    <div className="auth-logo"><Command size={23}/></div><span className="auth-eyebrow">سامانه مدیریت تأمین</span><h1>خوش آمدید</h1><p>برای ورود، اطلاعات حساب کاربری خود را وارد کنید.</p>
+    <label>نام کاربری<input autoComplete="username" value={userNameInput} onChange={e=>setUserNameInput(e.target.value)} required /></label>
+    <label>کلمه عبور<input type="password" autoComplete="current-password" value={passwordInput} onChange={e=>setPasswordInput(e.target.value)} required /></label>
+    {loginError && <div className="auth-error" role="alert">{loginError}</div>}
+    <button className="auth-submit" type="submit" disabled={loginLoading}>{loginLoading ? "در حال ورود..." : "ورود به سامانه"}</button>
+    <small>احراز هویت از طریق سرویس اصلی Supplier انجام می‌شود.</small>
+  </form></div>;
+
   return <div className="app-shell">
     {mobileMenu && <button className="scrim" aria-label="بستن منو" onClick={() => setMobileMenu(false)} />}
     <aside className={`sidebar ${prefs.sidebarCollapsed ? "collapsed" : ""} ${mobileMenu ? "mobile-open" : ""}`}>
       <div className="brand"><div className="brand-mark"><Command size={21}/></div><div className="brand-copy"><b>Supplier</b><span>مدیریت هوشمند تأمین</span></div><button className="icon-btn close-mobile" onClick={() => setMobileMenu(false)}><X size={18}/></button></div>
       <button className="workspace"><span className="workspace-logo">S</span><span className="workspace-copy"><b>سازمان نمونه</b><small>نسخه سازمانی</small></span><ChevronDown size={15}/></button>
       <nav>{navigation.map(group => <section className="nav-group" key={group.heading}><label>{group.heading}</label>{group.links.map(link => <button key={link.name} onClick={() => { setActive(link.name); setMobileMenu(false); }} className={`nav-link ${active === link.name ? "active" : ""}`} title={prefs.sidebarCollapsed ? link.name : undefined} aria-current={active === link.name ? "page" : undefined}><link.icon size={18}/><span>{link.name}</span></button>)}</section>)}</nav>
-      <div className="sidebar-bottom"><div className="support"><b>به راهنمایی نیاز دارید؟</b><span>تیم پشتیبانی کنار شماست.</span><a>ارتباط با پشتیبانی ←</a></div><div className="profile"><div className="user-avatar">ع</div><div className="profile-copy"><b>مدیر سیستم</b><small>مدیر کل</small></div><button className="icon-btn" onClick={() => setSettings(true)} aria-label="تنظیمات پروفایل"><MoreHorizontal size={19}/></button></div></div>
+      <div className="sidebar-bottom"><div className="support"><b>به راهنمایی نیاز دارید؟</b><span>تیم پشتیبانی کنار شماست.</span><a>ارتباط با پشتیبانی ←</a></div><div className="profile"><div className="user-avatar">ع</div><div className="profile-copy"><b>{sessionUser.displayName || sessionUser.userName}</b><small>{sessionUser.isAdmin ? "مدیر سیستم" : "کاربر سامانه"}</small></div><button className="icon-btn" onClick={() => setSettings(true)} aria-label="تنظیمات پروفایل"><MoreHorizontal size={19}/></button></div></div>
     </aside>
     <main className={`main ${prefs.sidebarCollapsed ? "wide" : ""}`}>
-      <header className="topbar"><div className="top-left"><button className="icon-btn mobile-trigger" onClick={() => setMobileMenu(true)} aria-label="باز کردن منو"><Menu size={20}/></button><button className="icon-btn sidebar-toggle" onClick={() => change("sidebarCollapsed", !prefs.sidebarCollapsed)} aria-label={prefs.sidebarCollapsed ? "باز کردن نوار کناری" : "جمع کردن نوار کناری"} aria-expanded={!prefs.sidebarCollapsed} title={prefs.sidebarCollapsed ? "باز کردن منو" : "جمع کردن منو"}>{prefs.sidebarCollapsed ? <PanelRightOpen size={19}/> : <PanelRightClose size={19}/>}</button><div className="breadcrumb">میز کار <ChevronLeft size={14}/><b>{active}</b></div></div><div className="top-actions"><label className="search"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو در سامانه..."/></label><button className="icon-btn notification" aria-label="اعلان‌ها"><Bell size={19}/><i/></button><button className="user-menu" onClick={() => setSettings(true)}><div className="user-avatar mini">ع</div>مدیر سیستم<ChevronDown size={14}/></button></div></header>
+      <header className="topbar"><div className="top-left"><button className="icon-btn mobile-trigger" onClick={() => setMobileMenu(true)} aria-label="باز کردن منو"><Menu size={20}/></button><button className="icon-btn sidebar-toggle" onClick={() => change("sidebarCollapsed", !prefs.sidebarCollapsed)} aria-label={prefs.sidebarCollapsed ? "باز کردن نوار کناری" : "جمع کردن نوار کناری"} aria-expanded={!prefs.sidebarCollapsed} title={prefs.sidebarCollapsed ? "باز کردن منو" : "جمع کردن منو"}>{prefs.sidebarCollapsed ? <PanelRightOpen size={19}/> : <PanelRightClose size={19}/>}</button><div className="breadcrumb">میز کار <ChevronLeft size={14}/><b>{active}</b></div></div><div className="top-actions"><label className="search"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجو در سامانه..."/></label><button className="icon-btn notification" aria-label="اعلان‌ها"><Bell size={19}/><i/></button><button className="user-menu" onClick={handleLogout} title="خروج از حساب"><div className="user-avatar mini">{(sessionUser.displayName || sessionUser.userName).slice(0,1)}</div>{sessionUser.displayName || sessionUser.userName}<ChevronDown size={14}/></button></div></header>
       <div className="page">
         {active === "داشبورد" ? <>
-        <div className="welcome"><div><span className="date-line"><i/> شنبه، ۲۲ آذر ۱۴۰۵</span><h1>سلام، روزتون بخیر <em>✦</em></h1><p>اینجا می‌تونید نمای کلی عملکرد مجموعه‌تون رو ببینید.</p></div><div className="actions"><button className="btn secondary">خروجی گزارش</button><button className="btn primary">＋ افزودن تأمین‌کننده</button></div></div>
-        <section className="kpis">{kpis.map(k => <article className="kpi" key={k.title}><div className="kpi-top"><span className={`kpi-icon ${k.color}`}><k.icon size={19}/></span><button className="icon-btn"><MoreHorizontal size={18}/></button></div><span className="kpi-title">{k.title}</span><strong>{k.value}</strong><small><b><ArrowUpLeft size={13}/>{k.change}</b> نسبت به ماه قبل</small></article>)}</section>
-        <section className="middle"><article className="panel chart-panel"><div className="panel-head"><div><h2>روند خرید مجموعه</h2><p>مقایسه مبلغ خرید در ماه‌های اخیر</p></div><button className="select">۶ ماه اخیر⌄</button></div><div className="legend"><span><i/> سال جاری</span><span className="muted"><i/> سال گذشته</span></div><div className="chart"><div className="y-labels"><span>۴ میلیارد</span><span>۳ میلیارد</span><span>۲ میلیارد</span><span>۱ میلیارد</span><span>۰</span></div><div className="plot"><div className="grid-lines"><i/><i/><i/><i/><i/></div><svg viewBox="0 0 680 210" preserveAspectRatio="none" aria-label="نمودار خرید"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--accent)" stopOpacity=".22"/><stop offset="1" stopColor="var(--accent)" stopOpacity="0"/></linearGradient></defs><path d="M0 158 C40 150 55 115 110 126 S170 155 220 104 S285 112 330 88 S390 112 440 65 S500 88 550 49 S625 55 680 20 L680 210 L0 210Z" fill="url(#fill)"/><path d="M0 158 C40 150 55 115 110 126 S170 155 220 104 S285 112 330 88 S390 112 440 65 S500 88 550 49 S625 55 680 20" fill="none" stroke="var(--accent)" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round"/><path d="M0 178 C55 168 75 160 110 165 S180 148 220 155 S280 143 330 150 S390 133 440 142 S500 124 550 131 S630 116 680 120" fill="none" stroke="var(--chart-muted)" strokeWidth="2" strokeDasharray="5 6" vectorEffect="non-scaling-stroke"/></svg><div className="x-labels"><span>تیر</span><span>مرداد</span><span>شهریور</span><span>مهر</span><span>آبان</span><span>آذر</span></div></div></div></article>
-          <article className="panel activity"><div className="panel-head"><div><h2>فعالیت‌های اخیر</h2><p>آخرین رویدادهای سامانه</p></div><button className="icon-btn"><MoreHorizontal size={18}/></button></div>{[{icon:Truck,title:"تأمین‌کننده جدید ثبت شد",sub:"شرکت پخش بهار",time:"۱۰ دقیقه پیش",c:"violet"},{icon:ShoppingBag,title:"سفارش خرید تأیید شد",sub:"سفارش #PO-2048",time:"۴۵ دقیقه پیش",c:"blue"},{icon:Users,title:"تغییر سطح دسترسی",sub:"کاربر: علی رضایی",time:"۲ ساعت پیش",c:"green"},{icon:Package,title:"موجودی کالا به‌روزرسانی شد",sub:"۱۲ قلم کالا",time:"۳ ساعت پیش",c:"orange"}].map((a,i)=><div className="activity-row" key={i}><span className={`activity-icon ${a.c}`}><a.icon size={16}/></span><div><b>{a.title}</b><span>{a.sub}</span><small>{a.time}</small></div></div>)}<a className="more-link">مشاهده همه فعالیت‌ها ←</a></article></section>
-        <section className="panel table-panel"><div className="panel-head"><div><h2>تأمین‌کنندگان اخیر</h2><p>آخرین تأمین‌کنندگان ثبت‌شده در سامانه</p></div><button className="btn secondary small">مشاهده همه ←</button></div><div className="table-scroll"><table><thead><tr><th>نام تأمین‌کننده</th><th>شناسه</th><th>دسته‌بندی</th><th>مجموع خرید</th><th>وضعیت</th></tr></thead><tbody>{rows.map(r=><tr key={r.code}><td><span className="supplier"><i>{r.avatar}</i><b>{r.name}</b></span></td><td dir="ltr">{r.code}</td><td>{r.category}</td><td><b>{r.amount}</b> <small>ریال</small></td><td><span className={`status ${r.status === "فعال" ? "ok" : "pending"}`}>{r.status}</span></td></tr>)}</tbody></table>{rows.length===0 && <div className="empty">موردی پیدا نشد.</div>}</div><div className="table-foot">نمایش {rows.length} از ۲۴۸ تأمین‌کننده <a>مشاهده فهرست کامل ←</a></div></section>
-        <footer>© ۱۴۰۵ Supplier · تمامی حقوق محفوظ است.</footer>
-        </> : <section className="module-page">
+        <div className="welcome"><div><span className="date-line"><i/> محیط عملیاتی</span><h1>سلام، {sessionUser.displayName || sessionUser.userName}</h1><p>ورود شما با موفقیت انجام شد.</p></div></div>
+        <section className="panel api-status-panel"><div className="api-status-icon"><Activity size={24}/></div><div><h2>احراز هویت به سرویس اصلی متصل است</h2><p>اطلاعات کسب‌وکار و شاخص‌های داشبورد تا زمان تعریف endpointهای واقعی نمایش داده نمی‌شوند؛ هیچ داده نمونه‌ای به‌عنوان اطلاعات عملیاتی نشان داده نمی‌شود.</p><span className="module-tag">منتظر اتصال APIهای کسب‌وکار</span></div></section>
+        <footer>© Supplier · پنل مدیریت</footer>
+         : <section className="module-page">
           <div className="welcome module-welcome">
             <div><span className="date-line"><i/> بخش مدیریت</span><h1>{active}</h1><p>{selectedPage?.description ?? "مدیریت و مشاهده اطلاعات این بخش"}</p></div>
             <div className="actions"><button className="btn primary" onClick={() => { if (active === "تنظیمات سیستم") setSettings(true); else window.alert("این عملیات پس از اتصال به سرویس‌های اصلی فعال می‌شود."); }}>{active === "تنظیمات سیستم" ? "شخصی‌سازی ظاهر" : selectedPage?.action ?? "افزودن مورد جدید"}</button></div>

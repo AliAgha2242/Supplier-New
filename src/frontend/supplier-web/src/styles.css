@@ -31,3 +31,22 @@
 .module-table tbody tr:hover{background:var(--surface-2)}
 .text-action{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
 @media(max-width:580px){.module-welcome{align-items:flex-start}.module-welcome .actions{width:100%}.module-welcome .actions button{width:100%}.table-foot{gap:10px;align-items:flex-start;flex-direction:column}}
+
+
+/* Authentication and API-connected empty state */
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 15%,var(--accent-soft),transparent 35%),var(--page-bg,#f5f6fa);direction:rtl}
+.auth-card{width:min(100%,420px);display:flex;flex-direction:column;gap:14px;padding:34px;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:0 24px 70px #1f293714}
+.auth-logo{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:var(--accent);color:white;margin-bottom:8px}
+.auth-eyebrow{font-size:12px;color:var(--accent);font-weight:800}
+.auth-card h1{font-size:26px;margin:0}
+.auth-card p{margin:0 0 8px;color:var(--muted);font-size:13px;line-height:2}
+.auth-card label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700}
+.auth-card input{width:100%;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface-2);color:var(--text);font:inherit;outline-color:var(--accent)}
+.auth-submit{border:0;border-radius:11px;padding:13px;background:var(--accent);color:white;font:inherit;font-weight:800;cursor:pointer}
+.auth-submit:disabled{opacity:.6;cursor:wait}
+.auth-error{padding:10px 12px;border-radius:9px;background:#dc262614;color:#dc2626;font-size:12px}
+.auth-card>small{color:var(--muted);text-align:center;font-size:10px}
+.api-status-panel{display:flex;align-items:flex-start;gap:18px;padding:28px;max-width:820px}
+.api-status-panel h2{margin:0 0 8px;font-size:18px}
+.api-status-panel p{margin:0 0 14px;color:var(--muted);line-height:2;font-size:13px}
+.api-status-icon{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:14px;background:var(--accent-soft);color:var(--accent)}
