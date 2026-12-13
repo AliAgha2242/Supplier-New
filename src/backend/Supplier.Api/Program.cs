@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Supplier.Infrastructure;
 using Supplier.Infrastructure.Authentication;
+using Supplier.Infrastructure.Directory;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -10,6 +11,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<LegacyAuthService>();
+builder.Services.AddScoped<LegacyDirectoryService>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -44,7 +46,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapHealthChecks("/health");
-app.MapGet("/", () => Results.Ok(new { name = "Supplier API", version = "1.0.0", status = "running" }))
+app.MapGet("/", () => Results.Ok(new { name = "Supplier API", version = "1.1.0", status = "running" }))
     .WithTags("System");
 
 var auth = app.MapGroup("/api/auth").WithTags("Authentication");
@@ -73,7 +75,7 @@ auth.MapPost("/login", async (LoginRequest request, LegacyAuthService service,
     var claims = new List<Claim>
     {
         new(ClaimTypes.NameIdentifier, user.UserName),
-        new(ClaimTypes.Name, user.TaminKonandehDs??"نام تامین کننده"),
+        new(ClaimTypes.Name, user.TaminKonandehDs ?? user.UserName),
         new("TaminKonandehSN", user.TaminKonandehSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("TaminKonandehLoginSN", user.TaminKonandehLoginSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("IsAdmin", (user.IsAdmin ?? false).ToString())
@@ -87,7 +89,7 @@ auth.MapPost("/login", async (LoginRequest request, LegacyAuthService service,
     return Results.Ok(new
     {
         userName = user.UserName,
-        displayName = user.TaminKonandehDs,
+        displayName = user.TaminKonandehDs ?? user.UserName,
         taminKonandehSN = user.TaminKonandehSN,
         isAdmin = user.IsAdmin ?? false
     });
@@ -114,6 +116,28 @@ auth.MapPost("/logout", async (ClaimsPrincipal principal, LegacyAuthService serv
     await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     return Results.NoContent();
 }).RequireAuthorization();
+
+var reports = app.MapGroup("/api/reports").WithTags("Reports").RequireAuthorization();
+reports.MapGet("/", async (ClaimsPrincipal principal, LegacyDirectoryService directory,
+    CancellationToken cancellationToken) =>
+{
+    if (!decimal.TryParse(principal.FindFirstValue("TaminKonandehSN"),
+        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var taminKonandehSN))
+        return Results.Forbid();
+
+    var names = await directory.GetAccessibleReportsAsync(taminKonandehSN, cancellationToken);
+    return Results.Ok(names);
+});
+
+var admin = app.MapGroup("/api/admin").WithTags("System Management")
+    .RequireAuthorization(policy => policy.RequireAssertion(context =>
+        bool.TryParse(context.User.FindFirstValue("IsAdmin"), out var isAdmin) && isAdmin));
+
+admin.MapGet("/users", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetUsersAsync(cancellationToken)));
+
+admin.MapGet("/access-groups", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetAccessGroupsAsync(cancellationToken)));
 
 app.Run();
 
