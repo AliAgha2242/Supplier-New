@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
-import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef } from "ag-grid-community";
-ModuleRegistry.registerModules([AllCommunityModule]);
+import { themeQuartz, type ColDef } from "ag-grid-community";
 import { Check, Command, FileText, LogOut, Monitor, Moon, Palette, Search, Settings, ShieldCheck, Sun, Type, X } from "lucide-react";
 
 type SessionUser={displayName:string;userName:string};
