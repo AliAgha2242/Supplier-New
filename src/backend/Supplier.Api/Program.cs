@@ -230,6 +230,13 @@ reports.MapGet("/{reportName}/data", async (
     {
         return Results.Problem(ex.Message, statusCode: StatusCodes.Status403Forbidden);
     }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Legacy report {ReportName} execution failed for user {UserName}.",
+            reportName, principal.FindFirstValue(ClaimTypes.NameIdentifier));
+        return Results.Problem("اجرای گزارش با خطای سرویس یا پایگاه داده مواجه شد. جزئیات خطا در گزارش رخدادهای سرور ثبت شده است.",
+            statusCode: StatusCodes.Status500InternalServerError);
+    }
 });
 
 var admin = app.MapGroup("/api/admin").WithTags("System Management")
