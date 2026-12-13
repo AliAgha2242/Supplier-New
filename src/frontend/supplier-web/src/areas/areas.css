@@ -214,3 +214,31 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 .report-multi-options input{accent-color:var(--accent,#3478e5)}
 .report-multi-options small{padding:10px;color:var(--muted,#8992a4);font-size:10px}
 .report-multi-done{width:100%;margin-top:8px;padding:8px;border-radius:7px;background:var(--accent-soft,#eaf2ff);font-weight:700}
+
+
+/* Report workspace: readable controls, balanced filter layout and dropdown layering */
+.report-tab-page{min-height:100vh;padding:28px clamp(16px,3vw,44px);background:var(--surface-2,#f4f6fb);color:var(--text,#20243a);font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif);font-size:16px}
+.report-tab-page .report-workspace{width:100%;max-width:1800px;margin:0 auto;gap:22px}
+.report-tab-page .report-workspace-head h2{font-size:25px}
+.report-tab-page .report-workspace-head small{font-size:12px}
+.report-tab-page .report-filter-panel,.report-tab-page .report-results{padding:24px}
+.report-tab-page .report-section-heading>b,.report-tab-page .report-section-heading>div>b{font-size:17px}
+.report-tab-page .report-section-heading>span,.report-tab-page .report-section-heading>div>span{font-size:13px}
+.report-tab-page .report-filter-grid{grid-template-columns:repeat(2,minmax(280px,1fr));gap:20px 24px}
+.report-tab-page .report-filter-field{font-size:14px;gap:9px}
+.report-tab-page .report-filter-field input,.report-tab-page .report-filter-field select,.report-tab-page .report-multi-trigger,.report-tab-page .report-jalali-date{min-height:48px;font-size:14px;padding:10px 13px}
+.report-tab-page .report-radio-options label{font-size:13px;padding:10px 13px}
+.report-tab-page .report-multi-panel{z-index:1000;padding:14px;max-height:380px}
+.report-tab-page .report-multi-panel>input{min-height:44px;font-size:14px}
+.report-tab-page .report-multi-tools button,.report-tab-page .report-multi-done{font-size:13px}
+.report-tab-page .report-multi-options{max-height:240px}
+.report-tab-page .report-multi-options label{font-size:13px;padding:10px}
+.report-tab-page .report-actions>span,.report-tab-page .report-grid-count{font-size:13px}
+.report-tab-page .report-result-actions{gap:14px;flex-wrap:wrap}
+.report-tab-page .report-result-actions label{font-size:13px}
+.report-tab-page .report-result-actions select{font-size:13px;min-height:40px}
+.report-tab-page .report-workspace-grid{height:min(68vh,820px);min-height:420px}
+.report-tab-page .report-workspace-grid .ag-root-wrapper{font-size:14px}
+:root[data-theme=dark] .report-tab-page{background:#121722;color:#edf0fa}
+@media(max-width:850px){.report-tab-page .report-filter-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.report-tab-page{padding:14px}.report-tab-page .report-filter-panel,.report-tab-page .report-results{padding:15px}.report-tab-page .report-workspace-head h2{font-size:20px}}
