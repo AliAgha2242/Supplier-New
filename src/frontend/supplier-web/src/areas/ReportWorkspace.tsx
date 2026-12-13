@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
 import type { ColDef, ColGroupDef, GridApi } from "ag-grid-community";
-import { ArrowRight, Download, FileText, Play, RefreshCw } from "lucide-react";
+import { ArrowRight, ChevronDown, Download, FileText, Play, RefreshCw } from "lucide-react";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
@@ -10,6 +10,26 @@ type Lookup = { id: string; title: string };
 type Product = { kalaSN: string; kalaDs: string };
 type Props = { reportName: string; onBack: () => void };
 type Field = { key: string; label: string; kind: "suppliers"|"branches"|"years"|"months"|"classes"|"products"|"date"|"text"|"radio"|"check"; options?: {value:string;label:string}[]; multiple?: boolean; drug?: boolean; byKalaNo?: boolean; placeholder?: string };
+
+
+function SearchableMultiSelect({options,value,onChange,placeholder}:{options:Lookup[];value:string[];onChange:(value:string[])=>void;placeholder:string}) {
+  const [open,setOpen]=useState(false);
+  const [search,setSearch]=useState("");
+  const filtered=options.filter(option=>option.title.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
+  const selectedTitles=options.filter(option=>value.includes(option.id)).map(option=>option.title);
+  const toggle=(id:string)=>onChange(value.includes(id)?value.filter(item=>item!==id):[...value,id]);
+  return <div className="report-multi-select">
+    <button type="button" className="report-multi-trigger" onClick={()=>setOpen(current=>!current)}>
+      <span>{value.length?selectedTitles.slice(0,2).join("، ")+(value.length>2? ` و ${value.length-2} مورد دیگر`:""):placeholder}</span><ChevronDown size={15}/>
+    </button>
+    {open&&<div className="report-multi-panel">
+      <input value={search} onChange={event=>setSearch(event.target.value)} placeholder="جستجو در فهرست..."/>
+      <div className="report-multi-tools"><button type="button" onClick={()=>onChange(Array.from(new Set([...value,...filtered.map(option=>option.id)])))}>انتخاب موارد نمایش‌داده‌شده</button><button type="button" onClick={()=>onChange([])}>پاک‌کردن</button></div>
+      <div className="report-multi-options">{filtered.map(option=><label key={option.id}><input type="checkbox" checked={value.includes(option.id)} onChange={()=>toggle(option.id)}/><span>{option.title}</span></label>)}{filtered.length===0&&<small>موردی پیدا نشد.</small>}</div>
+      <button type="button" className="report-multi-done" onClick={()=>setOpen(false)}>تأیید انتخاب‌ها ({value.length})</button>
+    </div>}
+  </div>;
+}
 
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -292,7 +312,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     finally{setExporting(false);}
   };
 
-  const multiSelect=(field:Field,options:Lookup[])=><select multiple={field.multiple!==false} value={field.multiple===false?((filters[field.key]??"").split(",")[0]??""):(filters[field.key]??"").split(",").filter(Boolean)} onChange={e=>setValue(field.key,Array.from(e.currentTarget.selectedOptions).map(x=>x.value).join(","))}>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select>;
+  const multiSelect=(field:Field,options:Lookup[])=>field.multiple===false?<select value={(filters[field.key]??"").split(",")[0]??""} onChange={e=>setValue(field.key,e.target.value)}>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select>:<SearchableMultiSelect options={options} value={(filters[field.key]??"").split(",").filter(Boolean)} onChange={values=>setValue(field.key,values.join(","))} placeholder={field.label+" را انتخاب کنید"}/>;
   const renderField=(field:Field)=>{
     let control;
     if(field.kind==="suppliers"||field.kind==="branches"||field.kind==="years"||field.kind==="months"||field.kind==="classes"){
