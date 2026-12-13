@@ -196,3 +196,6 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 
 
 .report-grid-count{margin-top:10px;font-size:10px;color:var(--muted,#8992a4);text-align:left}
+
+
+.report-workspace-grid .report-sum-row .ag-cell{font-weight:800;background:var(--accent-soft,#eaf2ff);color:var(--text,#20243a)}
