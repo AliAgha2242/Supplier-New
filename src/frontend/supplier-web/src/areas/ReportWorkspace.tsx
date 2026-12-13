@@ -46,7 +46,7 @@ const reportFields: Record<string,Field[]> = {
   ForooshMojoodiKalaShoab:[suppliers,products,branches],
   ForooshMojoodiKalaShoabMahanehNew:[
     suppliers,branches,years,months,
-    {key:"type",label:"سطح گزارش",kind:"radio",options:[{value:"0",label:"سطح کالا"},{value:"1",label:"سطح شعبه"},{value:"2",label:"سطح شرکت"}]}
+    {key:"type",label:"سطح گزارش",kind:"radio",options:[{value:"2",label:"سطح شرکت"},{value:"0",label:"سطح کالا"},{value:"1",label:"سطح شعبه"}]}
   ],
   AmalkardeKalaeeyMoshtariyan:[
     suppliers,branches,years,months,
@@ -59,15 +59,15 @@ const reportFields: Record<string,Field[]> = {
   ],
   RavandForooshNew:[
     suppliers,branches,products,...dateRange,
-    {key:"typeShobe",label:"سطح شعبه",kind:"radio",options:[{value:"1",label:"سطح شعبه"},{value:"0",label:"سطح شرکت"}]},
-    {key:"typeRooz",label:"نمایش زمانی",kind:"radio",options:[{value:"1",label:"روزانه"},{value:"0",label:"تجمیعی"}]},
+    {key:"typeShobe",label:"سطح شعبه",kind:"radio",options:[{value:"0",label:"سطح شرکت"},{value:"1",label:"سطح شعبه"}]},
+    {key:"typeRooz",label:"نمایش زمانی",kind:"radio",options:[{value:"0",label:"تجمیعی"},{value:"1",label:"روزانه"}]},
     {key:"factorDateIsChecked",label:"مبنای تاریخ",kind:"radio",options:[{value:"1",label:"تاریخ فاکتور"},{value:"0",label:"تاریخ درخواست"}]}
   ],
   ForooshMojodi_Codegeneric:[
     {...suppliers,drug:true},branches,
     {key:"kalaSNs",label:"کد کالا / کد ژنریک",kind:"text"},
-    {key:"typeShobe",label:"سطح نمایش",kind:"radio",options:[{value:"0",label:"سطح شرکت"},{value:"1",label:"سطح مراکز توزیع"}]},
-    {key:"typeMojoodi",label:"نوع اطلاعات",kind:"radio",options:[{value:"0",label:"همه"},{value:"1",label:"فقط دارای موجودی یا فروش"}]}
+    {key:"typeShobe",label:"سطح نمایش",kind:"radio",options:[{value:"1",label:"سطح مراکز توزیع"},{value:"0",label:"سطح شرکت"}]},
+    {key:"typeMojoodi",label:"نوع اطلاعات",kind:"radio",options:[{value:"1",label:"فقط دارای موجودی یا فروش"},{value:"0",label:"همه"}]}
   ],
   VazyateEnghezayeKala:[suppliers,{...products,byKalaNo:true},branches],
   ForooshPakhshKala:[suppliers,branches,products,...dateRange],
@@ -96,7 +96,6 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const gridApi=useRef<GridApi<Record<string,unknown>>|null>(null);
   const fields=reportFields[reportName] ?? [];
   const title=names[reportName]??reportName;
-  const unsupported=reportName==="ForooshWebService";
 
   useEffect(()=>{
     let active=true;
@@ -157,7 +156,6 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
 
   const setValue=(key:string,value:string)=>setFilters(old=>({...old,[key]:value}));
   const run=async(targetPage=1)=>{
-    if(unsupported){setError("در پروژه قدیمی صفحه این گزارش وجود دارد، اما اکشن خواندن داده برای آن پیدا نشد؛ بنابراین تا مشخص‌شدن منبع داده، اجرای آن فعال نیست.");return;}
     setBusy(true);setError("");
     try{
       const query=new URLSearchParams({page:String(targetPage),pageSize:"100"});
@@ -199,7 +197,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     <section className="area-panel report-filter-panel">
       <div className="report-section-heading"><b>پارامترها و فیلترهای گزارش</b><span>فیلترها مطابق فرم گزارش در سامانه قبلی</span></div>
       {loadingLookups?<div className="area-loading">در حال دریافت فهرست‌های انتخابی...</div>:fields.length===0?<div className="area-empty">این گزارش پارامتر ورودی ندارد.</div>:<div className="report-filter-grid">{fields.map(renderField)}</div>}
-      <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups||unsupported} onClick={()=>void run(1)}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش"}</button><span>برای اجرای مجدد، فیلترها را تغییر دهید و اجرا را بزنید.</span></div>
+      <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups} onClick={()=>void run(1)}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش"}</button><span>برای اجرای مجدد، فیلترها را تغییر دهید و اجرا را بزنید.</span></div>
     </section>
     <section className="area-panel report-results">
       <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> خروجی CSV</button></div>
