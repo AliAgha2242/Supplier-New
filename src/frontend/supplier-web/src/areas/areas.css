@@ -114,3 +114,16 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 :root[data-theme=dark] .portal-report-filters input{background:#1d2533;border-color:#354154;color:#edf0fa}
 @media(max-width:850px){.portal-report-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){.portal-report-filters{grid-template-columns:1fr}}
+
+
+/* Administrator area uses a restrained blue/neutral system palette */
+.admin-area{--accent:#2563eb;--accent-soft:#eff6ff;--surface:#fff;--surface-2:#f8fafc;--text:#172033;--muted:#64748b;--border:#e2e8f0}
+.admin-area .area-brand>span{background:#2563eb;box-shadow:0 6px 16px #2563eb26}
+.admin-area .area-nav.active{background:#eff6ff;color:#1d4ed8}
+.admin-area .area-intro span,.admin-area .area-small-btn{color:#2563eb}
+.admin-area .area-small-btn{background:#eff6ff;border-color:#dbeafe}
+.admin-area .area-primary{background:#2563eb}
+.admin-area .area-intro>strong{background:#eff6ff;color:#1d4ed8}
+:root[data-theme=dark] .admin-area{--accent:#60a5fa;--accent-soft:#1e3a5f;--surface:#1d2533;--surface-2:#171e2a;--text:#edf0fa;--muted:#aab4c7;--border:#354154}
+:root[data-theme=dark] .admin-area .area-nav.active,:root[data-theme=dark] .admin-area .area-small-btn,:root[data-theme=dark] .admin-area .area-intro>strong{background:#1e3a5f;color:#bfdbfe;border-color:#31517a}
+:root[data-theme=dark] .area-logout,:root[data-theme=dark] .area-icon-btn,:root[data-theme=dark] .area-secondary{background:#232d3d;color:#dbe2ef;border-color:#354154}
