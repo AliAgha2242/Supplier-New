@@ -45,7 +45,20 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
         await using var connection = new SqlConnection(ConnectionString);
         var reports = await connection.QueryAsync<string>(
             new CommandDefinition(sql, cancellationToken: cancellationToken));
-        return reports.AsList();
+        var legacyCatalogue = new[]
+        {
+            "ForooshMojoodiShoab", "ForooshMojoodiKala", "ForooshMojoodiKalaShoab",
+            "ForooshMojoodiKalaShoabMahanehNew", "RavandForooshNew",
+            "AmalkardeKalaeeyMoshtariyan", "AmalkardeKalaeeyMoshtariyan_Address",
+            "ForooshPakhshKala", "TaminMojoodiWebService", "TaminForooshWebService",
+            "ForooshKhalesMojoodi", "ForooshkhalesMojoodi", "ForooshWebService",
+            "TaghirNerkhWebService", "ForooshMojodi_Codegeneric", "VazyateEnghezayeKala",
+            "ZamaneBeroozResani", "MojoodiTaminkonandeganParsdaroo", "ForooshTaminkonandehgan"
+        };
+        return reports.Concat(legacyCatalogue)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
     public async Task<IReadOnlyList<string>> GetAccessibleReportsAsync(
