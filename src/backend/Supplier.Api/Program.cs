@@ -158,12 +158,11 @@ reports.MapGet("/lookups/suppliers", async (
     HttpContext context, ClaimsPrincipal principal, LegacyDirectoryService directory,
     CancellationToken cancellationToken) =>
 {
-    var isAdmin = bool.TryParse(principal.FindFirstValue("IsAdmin"), out var adminFlag) && adminFlag;
     if (!decimal.TryParse(principal.FindFirstValue("TaminKonandehSN"),
         System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var supplierId))
         return Results.Forbid();
     var isDrug = bool.TryParse(context.Request.Query["isDrug"], out var drugFlag) && drugFlag;
-    return Results.Ok(await directory.GetSuppliersAsync(supplierId, isAdmin, isDrug, cancellationToken));
+    return Results.Ok(await directory.GetSuppliersAsync(supplierId, isDrug, cancellationToken));
 }).RequireAuthorization();
 
 reports.MapGet("/lookups/branches", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
