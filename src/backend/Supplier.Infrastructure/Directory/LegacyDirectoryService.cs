@@ -1,3 +1,4 @@
+using System.Data;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -104,5 +105,61 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
                     group.Where(x => x.TaminKonandehSN.HasValue)
                         .Select(x => x.TaminKonandehSN!.Value).Distinct().ToArray());
             }).ToArray();
+    }
+
+    public async Task<bool> SetUserAccessGroupsAsync(
+        decimal taminKonandehSN, IReadOnlyCollection<decimal> requestedGroupIds,
+        CancellationToken cancellationToken)
+    {
+        var groupIds = requestedGroupIds.Distinct().ToArray();
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
+        var userExists = await connection.ExecuteScalarAsync<int>(
+            new CommandDefinition(
+                "SELECT COUNT(1) FROM dbo.Vw_wrpTaminKonandehLogin WHERE TaminKonandehSN = @TaminKonandehSN;",
+                new { TaminKonandehSN = taminKonandehSN }, transaction, cancellationToken: cancellationToken));
+        if (userExists == 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        if (groupIds.Length > 0)
+        {
+            var existingIds = (await connection.QueryAsync<decimal>(
+                new CommandDefinition(
+                    "SELECT GroupAccessTaminKonandehSN FROM dbo.TblGroupAccessTaminKonandeh WHERE GroupAccessTaminKonandehSN IN @GroupIds;",
+                    new { GroupIds = groupIds }, transaction, cancellationToken: cancellationToken))).ToHashSet();
+            if (existingIds.Count != groupIds.Length)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return false;
+            }
+        }
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            "DELETE FROM dbo.TblDetailAccessTaminKonandeh WHERE TaminKonandehSN = @TaminKonandehSN;",
+            new { TaminKonandehSN = taminKonandehSN }, transaction, cancellationToken: cancellationToken));
+
+        foreach (var groupId in groupIds)
+        {
+            var nextId = await connection.ExecuteScalarAsync<decimal>(
+                new CommandDefinition(
+                    "SELECT ISNULL(MAX(DetailAccessTaminKonandehSN), 0) + 1 FROM dbo.TblDetailAccessTaminKonandeh WITH (UPDLOCK, HOLDLOCK);",
+                    transaction: transaction, cancellationToken: cancellationToken));
+            await connection.ExecuteAsync(new CommandDefinition(
+                """
+                INSERT INTO dbo.TblDetailAccessTaminKonandeh
+                    (DetailAccessTaminKonandehSN, GroupAccessTaminKonandehSN, TaminKonandehSN)
+                VALUES (@DetailAccessTaminKonandehSN, @GroupAccessTaminKonandehSN, @TaminKonandehSN);
+                """,
+                new { DetailAccessTaminKonandehSN = nextId, GroupAccessTaminKonandehSN = groupId, TaminKonandehSN = taminKonandehSN },
+                transaction, cancellationToken: cancellationToken));
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 }

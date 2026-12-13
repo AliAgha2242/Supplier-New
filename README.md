@@ -4,16 +4,14 @@ A modern rewrite of the legacy Supplier system using .NET 10, React, TypeScript,
 
 - Backend: ASP.NET Core 10, Clean Architecture, modular monolith
 - Data: SQL Server, EF Core foundation and Dapper for legacy views/stored procedures
-- Frontend: React, TypeScript, Vite, Tailwind CSS, Lucide
-- UX: Persian-first RTL, responsive, light/dark themes, per-user preferences
+- Frontend: React, TypeScript, Vite, Tailwind CSS, Lucide, AG Grid Community
+- UX: Persian-first RTL, separate administrator and supplier areas
 
-## Layout
+## Application areas
 
-```
-src/backend/{Supplier.Api,Supplier.Application,Supplier.Domain,Supplier.Infrastructure}
-src/frontend/supplier-web
-docs/
-```
+- `/admin`: administrator area. The frontend checks the signed-in role and every administrative API is independently protected by the server-side `IsAdmin` claim.
+- `/portal`: supplier/user area. It displays only report names assigned to the signed-in supplier through the legacy access tables.
+- Both areas use the same login cookie and the existing authentication API. Successful login routes administrators to `/admin` and ordinary users to `/portal`.
 
 ## Run
 
@@ -31,7 +29,7 @@ npm install
 npm run dev
 ```
 
-During frontend development, Vite proxies `/api` to `https://localhost:7001`. If the API listens on another URL, set `SUPPLIER_API_TARGET` before starting Vite.
+During frontend development, Vite proxies `/api` to `https://localhost:7001`. If the API listens on another URL, set `SUPPLIER_API_TARGET` before starting Vite. Configure the web server to serve the SPA entry point for both `/admin` and `/portal`.
 
 ## Database configuration
 
@@ -44,18 +42,23 @@ dotnet user-secrets set "ConnectionStrings:Supplier" "<your SQL Server connectio
 
 Environment variable alternative: `ConnectionStrings__Supplier`.
 
-## Authentication and read APIs
+## Authentication and access APIs
 
 - `POST /api/auth/login`: validates credentials against `dbo.Vw_wrpTaminKonandehLogin`, checks account status, issues an HttpOnly cookie and records the legacy Login event.
 - `GET /api/auth/me`: returns the current user.
 - `POST /api/auth/logout`: clears the cookie and records the legacy Logout event.
 - `GET /api/reports`: returns only report names assigned to the signed-in user through `TblDetailAccessTaminKonandeh` and `TblDetailAccessReport`.
-- `GET /api/admin/users`: administrator-only, read-only user list from `Vw_wrpTaminKonandehLogin`. Password columns are never selected or returned.
-- `GET /api/admin/access-groups`: administrator-only, read-only access groups with assigned reports and user IDs, using `TblGroupAccessTaminKonandeh`, `TblDetailAccessReport`, and `TblDetailAccessTaminKonandeh`.
+- `GET /api/admin/users`: administrator-only user list. Password columns are never selected or returned.
+- `GET /api/admin/access-groups`: administrator-only groups with assigned reports and supplier IDs.
+- `PUT /api/admin/users/{taminKonandehSN}/access-groups`: administrator-only replacement of a supplier's group memberships. It writes only the legacy access-assignment table, validates the supplier and all requested groups, and uses a serializable transaction.
 
-The report menu is grouped using the legacy application's report categories. Report execution endpoints are not yet migrated; the new UI currently shows the user's authorized report catalogue without pretending the old report pages have already been ported.
+## Reports and grid
 
-System management is read-only in this phase, consistent with the API's read-only data contract. Business-management sections are present in navigation but remain marked as pending integration until their real read endpoints and data contracts are migrated. No mock business records are presented as live data.
+AG Grid Community is the report grid foundation. The reusable `ReportGrid` supports sorting, filtering, resizing, pagination, quick search and CSV export.
+
+The legacy report catalogue and access checks are available, but report execution endpoints and their report-specific parameter/data contracts have not yet been migrated. The portal therefore does not show fake rows or claim that a report has run; a selected report clearly indicates that its execution endpoint is pending migration. Each report must be migrated to a read-only API endpoint before it can populate the grid.
+
+The legacy group membership contract is preserved: a supplier receives report permissions by being assigned to one or more rows in `TblDetailAccessTaminKonandeh`; each group supplies its report list from `TblDetailAccessReport`.
 
 The legacy login view currently validates passwords using the existing database comparison contract. This preserves compatibility with the old application; a password-hashing migration should be planned separately. No password-change or business-data write endpoints are exposed.
 
