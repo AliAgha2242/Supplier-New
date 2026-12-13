@@ -150,7 +150,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     if((lookups.years??[]).some(x=>x.id===persianYear)&&!filters.sals)setValue("sals",persianYear);
     if((lookups.months??[]).some(x=>x.id===persianMonth)&&!filters.mahs)setValue("mahs",persianMonth);
     const jalali=(date:Date)=>new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date).replaceAll("/","");
-    if(fields.some(f=>f.key==="startDate")&&!filters.startDate)setValue("startDate",jalali(new Date(Date.now()-30*86400000)));
+    if(fields.some(f=>f.key==="startDate")&&!filters.startDate){const firstOfMonth=reportName==="RavandForooshNew"?`${persianYear}${persianMonth.padStart(2,"0")}01`:jalali(new Date(Date.now()-30*86400000));setValue("startDate",firstOfMonth);}
     if(fields.some(f=>f.key==="endDate")&&!filters.endDate)setValue("endDate",jalali(new Date()));
     if(fields.some(f=>f.key==="tarikh")&&!filters.tarikh)setValue("tarikh",jalali(new Date(Date.now()-30*86400000)));
   },[lookups,reportName]);
