@@ -4,6 +4,7 @@ import { themeQuartz } from "ag-grid-community";
 import type { ColDef, ColGroupDef, GridApi } from "ag-grid-community";
 import { ArrowRight, ChevronDown, Download, FileText, Play, RefreshCw } from "lucide-react";
 import DatePicker from "react-multi-date-picker";
+import DateObject from "react-date-object";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 
@@ -232,7 +233,11 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     if((lookups.years??[]).some(x=>x.id===persianYear)&&!filters.sals)setValue("sals",persianYear);
     if((lookups.months??[]).some(x=>x.id===persianMonth)&&!filters.mahs)setValue("mahs",persianMonth);
     if(reportName==="ForooshMojodi_Codegeneric"&&(lookups.branches??[]).length&&!filters.vahedeTejariSNs)setValue("vahedeTejariSNs",lookups.branches.map(x=>x.id).join(","));
-    const jalali=(date:Date)=>new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+    const jalali=(date:Date)=>{
+      const parts=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+      const part=(type:string)=>parts.find(item=>item.type===type)?.value??"";
+      return `${part("year").padStart(4,"0")}/${part("month").padStart(2,"0")}/${part("day").padStart(2,"0")}`;
+    };
     if(fields.some(f=>f.key==="startDate")&&!filters.startDate){const firstOfMonth=reportName==="RavandForooshNew"?`${persianYear}/${persianMonth.padStart(2,"0")}/01`:jalali(new Date(Date.now()-30*86400000));setValue("startDate",firstOfMonth);}
     if(fields.some(f=>f.key==="endDate")&&!filters.endDate)setValue("endDate",jalali(new Date()));
     if(fields.some(f=>f.key==="tarikh")&&!filters.tarikh)setValue("tarikh",jalali(new Date(Date.now()-30*86400000)));
@@ -372,7 +377,10 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       control=<label className="report-check"><input type="checkbox" checked={filters[field.key]==="true"} onChange={e=>setValue(field.key,String(e.target.checked))}/> فعال</label>;
     } else if(field.kind==="date"){
       const rawDate=filters[field.key]??"";
-      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={rawDate} onChange={date=>{
+      const pickerValue=rawDate
+        ? new DateObject({date:rawDate,format:"YYYY/MM/DD",calendar:persian,locale:persian_fa})
+        : "";
+      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={pickerValue} onChange={date=>{
         if(!date)return;
         setValue(field.key,date.format("YYYY/MM/DD"));
       }} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
