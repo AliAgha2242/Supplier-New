@@ -43,7 +43,8 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
   const filtered=useMemo(()=>reports.filter(r=>(labels[r]??r).toLocaleLowerCase().includes(query.toLocaleLowerCase())||r.toLocaleLowerCase().includes(query.toLocaleLowerCase())),[reports,query]);
   const reportGroups=useMemo(()=>{
     const definitions=[
-      {title:"فروش و موجودی",match:(name:string)=>name.startsWith("Foroosh")||name==="RavandForooshNew"},
+      {title:"درخواست‌های فروش",match:(name:string)=>name==="ForooshTaminkonandehgan"},
+      {title:"فروش و موجودی",match:(name:string)=>(name.startsWith("Foroosh")&&name!=="ForooshTaminkonandehgan")||name==="RavandForooshNew"},
       {title:"عملکرد مشتریان",match:(name:string)=>name.startsWith("AmalkardeKalaeey")},
       {title:"گزارش‌های وب‌سرویس",match:(name:string)=>name.toLowerCase().includes("webservice")||name==="TaghirNerkhWebService"},
       {title:"کالا و انقضا",match:(name:string)=>name==="VazyateEnghezayeKala"||name==="MojoodiTaminkonandeganParsdaroo"},
@@ -71,7 +72,7 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
         {!selected&&<>
           <div className="area-intro"><div><span>گزارش‌های اختصاص‌یافته</span><h2>گزارش‌های قابل دسترس</h2><p>فقط گزارش‌هایی در این فهرست قرار می‌گیرند که مدیر سامانه به حساب شما اختصاص داده است.</p></div><strong>{reports.length} گزارش</strong></div>
           {error&&<div className="area-alert error">{error}</div>}
-          {loading?<div className="area-loading">در حال دریافت گزارش‌ها...</div>:filtered.length===0?<div className="area-panel area-empty"><ShieldCheck size={28}/><b>گزارش مجازی برای نمایش وجود ندارد.</b><span>در صورت نیاز با مدیر سامانه تماس بگیرید.</span></div>:{reportGroups.map(group=><section className="portal-report-group" key={group.title}><header><h3>{group.title}</h3><span>{group.reports.length} گزارش</span></header><div className="portal-report-grid">{group.reports.map(name=><button className="portal-report" key={name} onClick={()=>setSelected(name)}><span><FileText size={19}/></span><b>{labels[name]??name}</b><small dir="ltr">{name}</small><i>باز کردن گزارش ←</i></button>)}</div></section>)}}
+          {loading?<div className="area-loading">در حال دریافت گزارش‌ها...</div>:filtered.length===0?<div className="area-panel area-empty"><ShieldCheck size={28}/><b>گزارش مجازی برای نمایش وجود ندارد.</b><span>در صورت نیاز با مدیر سامانه تماس بگیرید.</span></div>:{reportGroups.map(group=><section className="portal-report-group" key={group.title}><header><h3>{group.title}</h3><span>{group.reports.length} گزارش</span></header><div className="portal-report-grid">{group.reports.map(name=><button className="portal-report" key={name} onClick={()=>setSelected(name)}><span><FileText size={19}/></span><b>{labels[name]??name}</b><small dir="ltr">{name}</small><i>باز کردن گزارش ←</i></button>)}</div></section>)}</>}
         </>}
         {selected&&<ReportWorkspace reportName={selected} onBack={()=>setSelected("")}/>}
       </section>
