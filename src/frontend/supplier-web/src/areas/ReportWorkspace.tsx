@@ -164,6 +164,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     try{
       const query=new URLSearchParams({page:String(targetPage),pageSize:String(targetPageSize)});
       Object.entries(filters).forEach(([key,value])=>{if(value.trim())query.set(key,value.trim());});
+      fields.filter(field=>field.kind==="radio"&&!filters[field.key]).forEach(field=>{if(field.options?.[0])query.set(field.key,field.options[0].value);});
       const response=await fetch(`${API}/api/reports/${encodeURIComponent(reportName)}/data?${query}`,{credentials:"include"});
       const payload=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(typeof payload.detail==="string"?payload.detail:typeof payload.message==="string"?payload.message:"اجرای گزارش انجام نشد.");
@@ -214,7 +215,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     } else if(field.kind==="products"){
       control=multiSelect(field,productOptions.map(p=>({id:p.kalaSN,title:p.kalaDs})));
     } else if(field.kind==="radio"){
-      control=<select value={filters[field.key]??field.options?.[0]?.value??""} onChange={e=>setValue(field.key,e.target.value)}>{field.options?.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>;
+      control=<div className="report-radio-options">{field.options?.map(o=><label key={o.value}><input type="radio" name={field.key} value={o.value} checked={(filters[field.key]??field.options?.[0]?.value)===o.value} onChange={()=>setValue(field.key,o.value)}/><span>{o.label}</span></label>)}</div>;
     } else if(field.kind==="check"){
       control=<label className="report-check"><input type="checkbox" checked={filters[field.key]==="true"} onChange={e=>setValue(field.key,String(e.target.checked))}/> فعال</label>;
     } else {
