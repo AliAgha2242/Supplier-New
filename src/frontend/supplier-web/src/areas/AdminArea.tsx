@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { AgGridReact } from "ag-grid-react";
+import { themeQuartz, type ColDef } from "ag-grid-community";
 import { Command, FileText, KeyRound, LogOut, RefreshCw, Search, ShieldCheck, Users, X } from "lucide-react";
 
 type User = { taminKonandehLoginSN:number; taminKonandehSN:number; taminKonandehDs:string|null; userName:string; isAdmin:boolean|null; userStatus:boolean|null; taminKonandehNo:string|null };
@@ -12,7 +14,14 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
   const [selected,setSelected]=useState<User|null>(null);
   const [selectedGroups,setSelectedGroups]=useState<number[]>([]);
   const [query,setQuery]=useState("");
-  const [tab,setTab]=useState<"users"|"groups">("users");
+  const [tab,setTab]=useState<"users"|"groups"|"reports">("users");
+  const [reports,setReports]=useState<string[]>([]);
+  const [selectedReport,setSelectedReport]=useState("");
+  const [reportRows,setReportRows]=useState<Record<string,unknown>[]>([]);
+  const [reportPage,setReportPage]=useState(1);
+  const [reportTotal,setReportTotal]=useState(0);
+  const [reportError,setReportError]=useState("");
+  const [reportLoading,setReportLoading]=useState(false);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
@@ -21,15 +30,17 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
   const load=async()=>{
     setLoading(true);setError("");
     try {
-      const [u,g]=await Promise.all([
+      const [u,g,r]=await Promise.all([
         fetch(`${API}/api/admin/users`,{credentials:"include"}),
-        fetch(`${API}/api/admin/access-groups`,{credentials:"include"})
+        fetch(`${API}/api/admin/access-groups`,{credentials:"include"}),
+        fetch(`${API}/api/reports`,{credentials:"include"})
       ]);
-      if(u.status===403||g.status===403) throw new Error("دسترسی مدیر تأیید نشد.");
-      if(!u.ok||!g.ok) throw new Error("دریافت اطلاعات مدیریت انجام نشد.");
+      if(u.status===403||g.status===403||r.status===403) throw new Error("دسترسی مدیر تأیید نشد.");
+      if(!u.ok||!g.ok||!r.ok) throw new Error("دریافت اطلاعات مدیریت انجام نشد.");
       const userRows=await u.json() as User[];
       const groupRows=await g.json() as Group[];
-      setUsers(userRows);setGroups(groupRows);
+      const reportRows=await r.json() as string[];
+      setUsers(userRows);setGroups(groupRows);setReports(reportRows);
       if(selected) {
         const current=userRows.find(x=>x.taminKonandehSN===selected.taminKonandehSN);
         if(current) setSelected(current);
@@ -39,6 +50,18 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
   };
   useEffect(()=>{void load();},[]);
 
+  const reportColumns=useMemo<ColDef<Record<string,unknown>>[]>(()=>reportRows.length?Object.keys(reportRows[0]).map(key=>({field:key,headerName:key,minWidth:150,flex:1})):[],[reportRows]);
+  const runReport=async(name=selectedReport,targetPage=1)=>{
+    if(!name)return;
+    setSelectedReport(name);setReportLoading(true);setReportError("");
+    try{
+      const response=await fetch(`${API}/api/reports/${encodeURIComponent(name)}/data?page=${targetPage}&pageSize=100`,{credentials:"include"});
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(typeof payload.detail==="string"?payload.detail:"اجرای گزارش انجام نشد.");
+      setReportRows(Array.isArray(payload.rows)?payload.rows as Record<string,unknown>[]:[]);setReportTotal(Number(payload.total)||0);setReportPage(Number(payload.page)||targetPage);
+    }catch(e){setReportRows([]);setReportTotal(0);setReportError(e instanceof Error?e.message:"خطا در اجرای گزارش");}
+    finally{setReportLoading(false);}
+  };
   const filtered=useMemo(()=>users.filter(x=>[x.taminKonandehDs,x.userName,x.taminKonandehNo].some(v=>(v??"").toLocaleLowerCase().includes(query.toLocaleLowerCase()))),[users,query]);
   const openAssignments=(item:User)=>{
     setSelected(item);
@@ -67,10 +90,11 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
       <div className="area-side-label">مدیریت سیستم</div>
       <button className={tab==="users"?"area-nav active":"area-nav"} onClick={()=>setTab("users")}><Users size={18}/>کاربران و دسترسی‌ها</button>
       <button className={tab==="groups"?"area-nav active":"area-nav"} onClick={()=>setTab("groups")}><ShieldCheck size={18}/>گروه‌های دسترسی</button>
+      <button className={tab==="reports"?"area-nav active":"area-nav"} onClick={()=>setTab("reports")}><FileText size={18}/>همه گزارش‌ها</button>
       <div className="area-sidebar-foot"><span className="area-avatar">{(user.displayName||user.userName).slice(0,1)}</span><div><b>{user.displayName||user.userName}</b><small>مدیر سامانه</small></div></div>
     </aside>
     <main className="area-main">
-      <header className="area-topbar"><div><span className="area-breadcrumb">پنل مدیریت</span><h1>{tab==="users"?"کاربران و تخصیص دسترسی":"گروه‌های دسترسی"}</h1></div><div className="area-top-actions"><button className="area-icon-btn" onClick={()=>void load()} title="بروزرسانی"><RefreshCw size={17}/></button><button className="area-logout" onClick={onLogout}><LogOut size={16}/> خروج</button></div></header>
+      <header className="area-topbar"><div><span className="area-breadcrumb">پنل مدیریت</span><h1>{tab==="users"?"کاربران و تخصیص دسترسی":tab==="groups"?"گروه‌های دسترسی":"فهرست کامل گزارش‌ها"}</h1></div><div className="area-top-actions"><button className="area-icon-btn" onClick={()=>void load()} title="بروزرسانی"><RefreshCw size={17}/></button><button className="area-logout" onClick={onLogout}><LogOut size={16}/> خروج</button></div></header>
       <section className="area-content">
         {error&&<div className="area-alert error">{error}</div>}{notice&&<div className="area-alert success">{notice}</div>}
         {tab==="users"&&<>
@@ -82,6 +106,11 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
             </tbody></table>{!filtered.length&&<div className="area-empty">کاربری پیدا نشد.</div>}</div>}
           </div>
         </>}
+        {tab==="reports"&&<>
+          <div className="area-intro"><div><span>دسترسی کامل مدیر</span><h2>تمام گزارش‌های سامانه</h2><p>حساب مدیر بدون وابستگی به عضویت در گروه‌های دسترسی، به همه گزارش‌های تعریف‌شده دسترسی دارد.</p></div><strong>{reports.length} گزارش</strong></div>
+          <div className="area-panel"><div className="area-table-wrap"><table className="area-table"><thead><tr><th>نام گزارش</th><th>شناسه فنی</th><th>وضعیت دسترسی</th><th>عملیات</th></tr></thead><tbody>{reports.map(name=><tr key={name}><td><b>{name}</b></td><td dir="ltr">{name}</td><td><span className="area-status on">دسترسی مدیر فعال</span></td><td><button className="area-small-btn" onClick={()=>void runReport(name)}>اجرای گزارش</button></td></tr>)}</tbody></table>{reports.length===0&&<div className="area-empty">گزارشی در جدول دسترسی گزارش‌ها پیدا نشد.</div>}</div></div>
+        </>}
+        {tab==="reports"&&selectedReport&&<section className="area-panel admin-report-preview"><div className="portal-report-toolbar"><div><FileText size={22}/><h3>{selectedReport}</h3></div><button className="area-secondary" onClick={()=>{setSelectedReport("");setReportRows([]);setReportError("");}}>بستن گزارش</button></div>{reportLoading&&<div className="area-loading">در حال اجرای گزارش...</div>}{reportError&&<div className="area-alert error">{reportError}</div>}{reportRows.length>0&&<div className="portal-ag-grid"><AgGridReact<Record<string,unknown>> rowData={reportRows} columnDefs={reportColumns} defaultColDef={{sortable:true,filter:true,resizable:true}} theme={themeQuartz} enableRtl={true}/></div><div className="portal-grid-pagination"><span>{reportTotal.toLocaleString("fa-IR")} ردیف | صفحه {reportPage.toLocaleString("fa-IR")}</span><div><button className="area-secondary" disabled={reportPage<=1||reportLoading} onClick={()=>void runReport(selectedReport,reportPage-1)}>قبلی</button><button className="area-secondary" disabled={reportPage*100>=reportTotal||reportLoading} onClick={()=>void runReport(selectedReport,reportPage+1)}>بعدی</button></div></div>}{!reportLoading&&!reportError&&reportRows.length===0&&<div className="area-empty">برای این گزارش رکوردی برنگشت.</div>}</section>}
         {tab==="groups"&&<><div className="area-intro"><div><span>ساختار دسترسی</span><h2>گروه‌های دسترسی</h2><p>هر گروه مجموعه‌ای از گزارش‌ها و تأمین‌کنندگان عضو را در خود نگه می‌دارد.</p></div><strong>{groups.length} گروه</strong></div><div className="area-group-grid">{groups.map(g=><article className="area-panel area-group" key={g.groupAccessTaminKonandehSN}><div className="area-group-title"><ShieldCheck size={20}/><div><b>{g.groupAccessTaminKonandehDS||"گروه بدون عنوان"}</b><small>کد گروه: {g.groupAccessTaminKonandehNO||g.groupAccessTaminKonandehSN}</small></div></div><div className="area-group-stats"><span><Users size={15}/>{g.userIds.length} تأمین‌کننده</span><span><FileText size={15}/>{g.reports.length} گزارش</span></div><div className="area-chip-list">{g.reports.map(r=><span key={r}>{r}</span>)}</div></article>)}</div></>}
       </section>
     </main>

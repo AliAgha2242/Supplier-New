@@ -1,0 +1,236 @@
+using Dapper;
+using Microsoft.Data.SqlClient;
+
+namespace Supplier.Infrastructure.Reports;
+
+public sealed record LegacyReportPage(IReadOnlyList<IDictionary<string, object?>> Rows, int Total, int Page, int PageSize);
+public sealed record LegacyProductOption(string KalaSN, string KalaDs);
+
+public sealed class LegacyReportService(IConfiguration configuration)
+{
+    private string ConnectionString =>
+        configuration.GetConnectionString("Supplier")
+        ?? throw new InvalidOperationException("ConnectionStrings:Supplier is not configured.");
+
+    private static readonly IReadOnlyDictionary<string, string> Procedures =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ForooshMojoodiShoab"] = "wrpSPR_AmalkardeShoabTaminKonandehKhas_NEW2",
+            ["ForooshMojoodiKala"] = "wrpSPR_AmalkardeShoabTaminKonandehKhasKala2",
+            ["ForooshMojoodiKalaShoab"] = "wrpSPR_AmalkardeTaminKonandehKhas_NEW2",
+            ["ForooshMojoodiKalaShoabMahanehNew"] = "GetAmareChardahMahaneh2",
+            ["RavandForooshNew"] = "_rpSPG_RavandeForoosh",
+            ["AmalkardeKalaeeyMoshtariyan_Address"] = "GetAmalkardeKalaeeyMoshtariyan_New",
+            ["ForooshTaminkonandehgan"] = "WrpSpr_GetForooshDarkhast",
+            ["ForooshMojodi_Codegeneric"] = "wrpSPR_ForooshMojodi_Codegeneric",
+            ["VazyateEnghezayeKala"] = "SPG_VazyateEnghezayeKala",
+            ["ForooshPakhshKala"] = "SP_ForooshPakhshKala",
+            ["TaminMojoodiWebService"] = "SP_TaminMojoodiWebService",
+            ["TaminForooshWebService"] = "SP_ForooshForTaminKonandeh_WS",
+            ["TaghirNerkhWebService"] = "SP_TaghirNerkhWebService",
+            ["ForooshkhalesMojoodi"] = "_rpSpG_GetForooshMojoodi_ForWS",
+            ["AmalkardeKalaeeyMoshtariyan"] = "GetAmalkardeKalaeeyMoshtariyan_New"
+        };
+
+    private static readonly IReadOnlyDictionary<string, string> TextQueries =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ZamaneBeroozResani"] = "SELECT * FROM Vw_TimeRecord ORDER BY CAST(REPLACE(LastDate, '/', '') AS int) DESC, CAST(REPLACE(LastTime, ':', '') AS int) DESC",
+            ["MojoodiTaminkonandeganParsdaroo"] = "SELECT * FROM tblMojoodiParsDaroo"
+        };
+
+    public static bool Supports(string reportName) => Procedures.ContainsKey(reportName) || TextQueries.ContainsKey(reportName);
+
+    public async Task<IReadOnlyList<LegacyProductOption>> GetProductsAsync(
+        decimal supplierId, bool isAdmin, string? requestedSupplierIds, bool byKalaNo,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        var supplierIds = await ResolveSupplierScopeAsync(
+            connection, supplierId, isAdmin, requestedSupplierIds, cancellationToken);
+        const string sql = """
+            SELECT CASE WHEN @ByKalaNo = 1 THEN CAST(KalaNO AS varchar(50))
+                        ELSE CAST(KalaSN AS varchar(50)) END AS KalaSN,
+                   REPLACE(KalaDs, N'ي', N'ی') + N'---' + KalaNO AS KalaDs
+            FROM dbo.wrpKalaTaminKonandehForoosh
+            WHERE ISNULL(@TaminKonandeSNs, '') = ''
+               OR TaminKonandeSN IN (SELECT col1 FROM dbo.StrToTable(@TaminKonandeSNs))
+            ORDER BY KalaDs;
+            """;
+        var rows = await connection.QueryAsync<LegacyProductOption>(
+            new CommandDefinition(sql, new { TaminKonandeSNs = supplierIds, ByKalaNo = byKalaNo },
+                cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
+    public async Task<LegacyReportPage> ExecuteAsync(
+        string reportName,
+        decimal supplierId,
+        decimal loginId,
+        bool isAdmin,
+        string? requestedSupplierIds,
+        string? productIds,
+        string? businessUnitIds,
+        string? years,
+        string? months,
+        int? type,
+        string? startDate,
+        string? endDate,
+        int? typeShobe,
+        int? typeMojoodi,
+        int? factorDateIsChecked,
+        int? typeRooz,
+        bool? showWithCustomersInfo,
+        string? noeAsnafSNs,
+        string? kalaNOs,
+        string? tarikh,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        var isProcedure = Procedures.TryGetValue(reportName, out var procedure);
+        if (!isProcedure && !TextQueries.TryGetValue(reportName, out procedure))
+            throw new KeyNotFoundException("اجرای این گزارش هنوز به API جدید منتقل نشده است.");
+        reportName = Procedures.Keys.Concat(TextQueries.Keys)
+            .First(name => string.Equals(name, reportName, StringComparison.OrdinalIgnoreCase));
+
+        await using var connection = new SqlConnection(ConnectionString);
+        if (string.Equals(reportName, "RavandForooshNew", StringComparison.OrdinalIgnoreCase) && factorDateIsChecked == 0)
+            procedure = "_rpSPG_RavandeForooshByDateDarkhast";
+
+        var supplierIds = await ResolveSupplierScopeAsync(
+            connection, supplierId, isAdmin, requestedSupplierIds, cancellationToken);
+
+        var parameters = new DynamicParameters();
+        switch (reportName)
+        {
+            case "RavandForooshNew":
+                parameters.Add("KalaSN", productIds);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("TaminKonandehSN", supplierIds);
+                parameters.Add("FromDate", startDate);
+                parameters.Add("ToDate", endDate);
+                parameters.Add("TypeShobe", typeShobe ?? 1);
+                parameters.Add("TypeRooz", typeRooz ?? 1);
+                break;
+            case "ForooshMojoodiShoab":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("TaminKonandehLoginSN", loginId);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                break;
+            case "ForooshMojoodiKala":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("TaminKonandehLoginSN", loginId);
+                parameters.Add("KalaSN", productIds);
+                break;
+            case "ForooshMojoodiKalaShoab":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("TaminKonandehLoginSN", loginId);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("KalaSN", productIds);
+                break;
+            case "ForooshMojoodiKalaShoabMahanehNew":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("TaminKonandehLoginSN", loginId);
+                parameters.Add("Sal", years);
+                parameters.Add("Mah", months);
+                parameters.Add("VahedeTejariSn", businessUnitIds);
+                parameters.Add("Type", type);
+                break;
+            case "ForooshMojodi_Codegeneric":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("KalaLatinDS", productIds);
+                parameters.Add("Type", typeShobe ?? 0);
+                parameters.Add("ShowType", typeMojoodi ?? 0);
+                break;
+            case "VazyateEnghezayeKala":
+                parameters.Add("TaminKonandehSNs", supplierIds);
+                parameters.Add("KalaSNs", productIds);
+                parameters.Add("VahedeTejariSNs", businessUnitIds);
+                break;
+            case "ForooshPakhshKala":
+                parameters.Add("TaminKonandehSN", supplierIds);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("KalaSN", productIds);
+                parameters.Add("StartDate", startDate);
+                parameters.Add("EndDate", endDate);
+                break;
+            case "TaminMojoodiWebService":
+                parameters.Add("TaminKonandehSN", supplierIds);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("Tarikh", tarikh);
+                break;
+            case "TaminForooshWebService":
+                parameters.Add("TaminKonandehSN", supplierIds);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("AzTarikh", startDate);
+                parameters.Add("TaTarikh", endDate);
+                parameters.Add("withoutMoshtariInfo", showWithCustomersInfo ?? false);
+                break;
+            case "TaghirNerkhWebService":
+                parameters.Add("TaminKonandehSN", supplierIds);
+                parameters.Add("AzTarikh", startDate);
+                parameters.Add("TaTarikh", endDate);
+                break;
+            case "ForooshkhalesMojoodi":
+                parameters.Add("TaminkonandehSn", decimal.TryParse(supplierIds.Split(',')[0], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var selectedSupplier) ? selectedSupplier : supplierId);
+                parameters.Add("Aztarikh", startDate);
+                parameters.Add("Tatarikh", endDate);
+                break;
+            case "AmalkardeKalaeeyMoshtariyan":
+            case "AmalkardeKalaeeyMoshtariyan_Address":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("Sal", years);
+                parameters.Add("Mah", months);
+                parameters.Add("NoeAsnafSN", noeAsnafSNs);
+                parameters.Add("vahedeTejari", businessUnitIds);
+                parameters.Add("KalaNO", kalaNOs);
+                break;
+        }
+
+        var result = await connection.QueryAsync(
+            new CommandDefinition(procedure, parameters, commandType: isProcedure ? System.Data.CommandType.StoredProcedure : System.Data.CommandType.Text,
+                commandTimeout: 500, cancellationToken: cancellationToken));
+
+        var allRows = result.Select(row =>
+            (IDictionary<string, object?>)(IDictionary<string, object>)row).ToList();
+        var total = allRows.Count;
+        var rows = allRows.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
+        return new LegacyReportPage(rows, total, page, pageSize);
+    }
+
+    private static async Task<string> ResolveSupplierScopeAsync(
+        SqlConnection connection,
+        decimal supplierId,
+        bool isAdmin,
+        string? requestedSupplierIds,
+        CancellationToken cancellationToken)
+    {
+        if (isAdmin)
+            return string.IsNullOrWhiteSpace(requestedSupplierIds) ? string.Empty : requestedSupplierIds;
+
+        var permitted = (await connection.QueryAsync<decimal>(
+            new CommandDefinition("GetTaminKonandeh",
+                new { TaminKonandehSN = supplierId },
+                commandType: System.Data.CommandType.StoredProcedure,
+                cancellationToken: cancellationToken))).Append(supplierId).Distinct().ToHashSet();
+
+        if (permitted.Count == 0)
+            throw new UnauthorizedAccessException("برای این حساب تأمین‌کننده‌ای تعریف نشده است.");
+
+        if (string.IsNullOrWhiteSpace(requestedSupplierIds))
+            return string.Join(",", permitted);
+
+        var requested = requestedSupplierIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(value => decimal.TryParse(value, System.Globalization.NumberStyles.Number,
+                System.Globalization.CultureInfo.InvariantCulture, out var id) ? (decimal?)id : null)
+            .Where(value => value.HasValue).Select(value => value!.Value).Distinct().ToArray();
+
+        var selected = requested.Where(permitted.Contains).ToArray();
+        if (selected.Length == 0)
+            throw new UnauthorizedAccessException("به تأمین‌کننده انتخاب‌شده دسترسی ندارید.");
+
+        return string.Join(",", selected);
+    }
+}

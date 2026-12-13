@@ -35,6 +35,33 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
         configuration.GetConnectionString("Supplier")
         ?? throw new InvalidOperationException("ConnectionStrings:Supplier is not configured.");
 
+    public async Task<IReadOnlyList<string>> GetAllReportsAsync(CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT DISTINCT ReportName
+            FROM dbo.TblDetailAccessReport
+            WHERE NULLIF(LTRIM(RTRIM(ReportName)), '') IS NOT NULL
+            ORDER BY ReportName;
+            """;
+        await using var connection = new SqlConnection(ConnectionString);
+        var reports = await connection.QueryAsync<string>(
+            new CommandDefinition(sql, cancellationToken: cancellationToken));
+        var legacyCatalogue = new[]
+        {
+            "ForooshMojoodiShoab", "ForooshMojoodiKala", "ForooshMojoodiKalaShoab",
+            "ForooshMojoodiKalaShoabMahanehNew", "RavandForooshNew",
+            "AmalkardeKalaeeyMoshtariyan", "AmalkardeKalaeeyMoshtariyan_Address",
+            "ForooshPakhshKala", "TaminMojoodiWebService", "TaminForooshWebService",
+            "ForooshKhalesMojoodi", "ForooshkhalesMojoodi", "ForooshWebService",
+            "TaghirNerkhWebService", "ForooshMojodi_Codegeneric", "VazyateEnghezayeKala",
+            "ZamaneBeroozResani", "MojoodiTaminkonandeganParsdaroo", "ForooshTaminkonandehgan"
+        };
+        return reports.Concat(legacyCatalogue)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
     public async Task<IReadOnlyList<string>> GetAccessibleReportsAsync(
         decimal taminKonandehSN, CancellationToken cancellationToken)
     {
