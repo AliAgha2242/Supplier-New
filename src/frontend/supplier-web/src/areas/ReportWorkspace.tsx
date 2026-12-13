@@ -228,7 +228,30 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     if(fields.some(f=>f.key==="tarikh")&&!filters.tarikh)setValue("tarikh",jalali(new Date(Date.now()-30*86400000)));
   },[lookups,reportName]);
 
+  const validateFilters=():string|null=>{
+    const supplierRequired=[
+      "ForooshMojoodiKala","ForooshMojoodiKalaShoab","ForooshMojoodiKalaShoabMahanehNew",
+      "AmalkardeKalaeeyMoshtariyan","AmalkardeKalaeeyMoshtariyan_Address","RavandForooshNew",
+      "ForooshMojodi_Codegeneric","VazyateEnghezayeKala","ForooshPakhshKala",
+      "TaminMojoodiWebService","TaminForooshWebService","ForooshWebService",
+      "TaghirNerkhWebService","ForooshkhalesMojoodi","ForooshKhalesMojoodi"
+    ];
+    if(supplierRequired.includes(reportName)&&!filters.taminKonandehSNs)return "لطفاً حداقل یک تأمین‌کننده انتخاب کنید.";
+    if(["AmalkardeKalaeeyMoshtariyan","AmalkardeKalaeeyMoshtariyan_Address"].includes(reportName)&&(!filters.sals||!filters.mahs))
+      return "برای اجرای این گزارش، انتخاب سال و ماه الزامی است.";
+    if(reportName==="ForooshMojoodiKalaShoabMahanehNew"){
+      const type=filters.type??fields.find(field=>field.key==="type")?.options?.[0]?.value;
+      if(!filters.sals)return "برای اجرای گزارش ماهانه، انتخاب سال الزامی است.";
+      if(type==="0"&&!filters.mahs)return "در سطح کالا، انتخاب ماه نیز الزامی است.";
+    }
+    if(reportName==="RavandForooshNew"&&(filters.typeShobe??"0")==="0"&&filters.vahedeTejariSNs)
+      return "برای گزارش در سطح شرکت، نباید شعبه‌ای انتخاب شده باشد.";
+    return null;
+  };
+
   const run=async()=>{
+    const validationError=validateFilters();
+    if(validationError){setError(validationError);return;}
     setBusy(true);setError("");
     try{
       const query=new URLSearchParams({page:"1",pageSize:"-1"});
@@ -290,6 +313,8 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
 
 
   const exportExcel=async()=>{
+    const validationError=validateFilters();
+    if(validationError){setError(validationError);return;}
     setExporting(true);setError("");
     try{
       const query=new URLSearchParams({page:"1",pageSize:"-1"});
