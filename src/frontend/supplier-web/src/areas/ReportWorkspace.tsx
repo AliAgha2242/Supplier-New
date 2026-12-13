@@ -6,6 +6,7 @@ import { ArrowRight, ChevronDown, Download, FileText, Play, RefreshCw } from "lu
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
+import DateObject from "react-date-object";
 
 type Lookup = { id: string; title: string };
 type Product = { kalaSN: string; kalaDs: string };
@@ -256,6 +257,9 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     }
     if(reportName==="RavandForooshNew"&&(filters.typeShobe??"0")==="0"&&filters.vahedeTejariSNs)
       return "برای گزارش در سطح شرکت، نباید شعبه‌ای انتخاب شده باشد.";
+    const dateDigits=(value:string|undefined)=>value?Number(value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[^0-9]/g,"")):0;
+    const start=dateDigits(filters.startDate),end=dateDigits(filters.endDate);
+    if(start&&end&&start>end)return "بازه تاریخ نامعتبر است؛ تاریخ «از» باید کوچک‌تر یا مساوی تاریخ «تا» باشد.";
     return null;
   };
 
@@ -350,7 +354,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       if(!data.length)throw new Error("داده‌ای برای خروجی گرفتن وجود ندارد.");
       const keys=Object.keys(data[0]).filter(key=>key!=="IsSumRow"&&key!=="isSumRow");
       const escape=(value:unknown)=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-      const table=`<table border="1"><thead><tr>${keys.map(k=>`<th>${escape(k)}</th>`).join("")}</tr></thead><tbody>${data.map(row=>`<tr>${keys.map(k=>`<td>${escape(row[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      const table=`<table border="1"><thead><tr>${keys.map(k=>`<th>${escape(columnLabels[k]??k)}</th>`).join("")}</tr></thead><tbody>${data.map(row=>`<tr>${keys.map(k=>`<td>${escape(row[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
       const blob=new Blob(["\uFEFF",`<html><head><meta charset="utf-8"></head><body dir="rtl">${table}</body></html>`],{type:"application/vnd.ms-excel;charset=utf-8"});
       const url=URL.createObjectURL(blob);
       const link=document.createElement("a");link.href=url;link.download=`${reportName}.xls`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
@@ -371,7 +375,13 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     } else if(field.kind==="check"){
       control=<label className="report-check"><input type="checkbox" checked={filters[field.key]==="true"} onChange={e=>setValue(field.key,String(e.target.checked))}/> فعال</label>;
     } else if(field.kind==="date"){
-      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={filters[field.key]??""} onChange={date=>setValue(field.key,Array.isArray(date)?"":date?.format("YYYY/MM/DD")??"")} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
+      const rawDate=filters[field.key]??"";
+      const latinDate=rawDate.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+      const dateDigits=latinDate.replace(/[^0-9]/g,"");
+      const pickerValue=dateDigits.length===8
+        ? new DateObject({date:`${dateDigits.slice(0,4)}/${dateDigits.slice(4,6)}/${dateDigits.slice(6,8)}`,format:"YYYY/MM/DD",calendar:persian,locale:persian_fa})
+        : "";
+      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={pickerValue} onChange={date=>setValue(field.key,Array.isArray(date)?"":date?.format("YYYY/MM/DD")??"")} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
     } else {
       control=<input type="text" value={filters[field.key]??""} placeholder={field.placeholder??"مقدار را وارد کنید"} onChange={e=>setValue(field.key,e.target.value)}/>;
     }
@@ -380,7 +390,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
 
   return <section className={`report-workspace ${resultTab?"report-result-only":""}`} dir="rtl">
     {resultTab?<>
-      <header className="report-result-title"><h2><FileText size={21}/>{title}</h2></header>
+      <header className="report-result-title"><h2><FileText size={21}/>{title}</h2><button type="button" className="area-secondary report-export-button" onClick={()=>void exportExcel()} disabled={exporting||busy||rows.length===0}><Download size={17}/>{exporting?"در حال آماده‌سازی اکسل...":"دریافت اکسل"}</button></header>
       {error&&<div className="area-alert error">{error}</div>}
       {busy&&<div className="area-loading">در حال دریافت اطلاعات گزارش...</div>}
       {rows.length>0?<div className="report-workspace-grid report-result-grid"><AgGridReact ref={gridRef} rowData={displayRows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} pagination={pageSize!==-1} paginationPageSize={pageSize===-1?Math.max(rows.length,1):pageSize} paginationPageSizeSelector={false} getRowClass={event=>event.data?.IsSumRow===true||event.data?.isSumRow===true?"report-sum-row":undefined} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div>:!busy&&!error?<div className="area-empty report-result-empty">رکوردی برای نمایش وجود ندارد.</div>:null}
