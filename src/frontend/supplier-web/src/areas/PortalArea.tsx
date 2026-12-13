@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { AgGridReact } from "ag-grid-react";
+import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef } from "ag-grid-community";
+ModuleRegistry.registerModules([AllCommunityModule]);
 import { Check, Command, FileText, LogOut, Monitor, Moon, Palette, Search, Settings, ShieldCheck, Sun, Type, X } from "lucide-react";
 
 type SessionUser={displayName:string;userName:string};
@@ -7,6 +10,11 @@ const labels:Record<string,string>={ForooshMojoodiShoab:"فروش و موجود�
 export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()=>void}){
   const [reports,setReports]=useState<string[]>([]);
   const [selected,setSelected]=useState("");
+  const [reportRows,setReportRows]=useState<Record<string,unknown>[]>([]);
+  const [reportPage,setReportPage]=useState(1);
+  const [reportTotal,setReportTotal]=useState(0);
+  const [reportLoading,setReportLoading]=useState(false);
+  const [reportError,setReportError]=useState("");
   const [query,setQuery]=useState("");
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -37,14 +45,33 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
     media.addEventListener("change",update);
     return ()=>media.removeEventListener("change",update);
   },[theme]);
+  const reportColumns=useMemo<ColDef<Record<string,unknown>>[]>(()=>reportRows.length?Object.keys(reportRows[0]).map(key=>({field:key,headerName:key,tooltipField:key,minWidth:150,flex:1})):[],[reportRows]);
+  const loadReport=async(targetPage=1)=>{
+    if(!selected)return;
+    setReportLoading(true);setReportError("");
+    try{
+      const params=new URLSearchParams({page:String(targetPage),pageSize:"100"});
+      const response=await fetch(`${API}/api/reports/${encodeURIComponent(selected)}/data?${params.toString()}`,{credentials:"include"});
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(typeof payload.detail==="string"?payload.detail:typeof payload.message==="string"?payload.message:"اجرای گزارش انجام نشد.");
+      const rows=Array.isArray(payload.rows)?payload.rows as Record<string,unknown>[]:[];
+      setReportRows(rows);setReportTotal(Number(payload.total)||0);setReportPage(Number(payload.page)||targetPage);
+    }catch(e){setReportRows([]);setReportTotal(0);setReportError(e instanceof Error?e.message:"خطا در اجرای گزارش");}
+    finally{setReportLoading(false);}
+  };
   const filtered=useMemo(()=>reports.filter(r=>(labels[r]??r).toLocaleLowerCase().includes(query.toLocaleLowerCase())||r.toLocaleLowerCase().includes(query.toLocaleLowerCase())),[reports,query]);
   return <div className="area-shell portal-area" dir="rtl">
     <aside className="area-sidebar"><a className="area-brand" href="/portal"><span><Command size={21}/></span><b>Supplier <small>پنل تأمین‌کننده</small></b></a><div className="area-side-label">فضای کاری</div><div className="area-nav active"><FileText size={18}/>گزارش‌های من</div><div className="area-sidebar-foot"><span className="area-avatar">{(user.displayName||user.userName).slice(0,1)}</span><div><b>{user.displayName||user.userName}</b><small>کاربر سامانه</small></div></div></aside>
     <main className="area-main"><header className="area-topbar"><div><span className="area-breadcrumb">پنل تأمین‌کننده</span><h1>گزارش‌های من</h1></div><div className="area-top-actions"><button className="area-icon-btn portal-settings-trigger" onClick={()=>setSettingsOpen(true)} title="تنظیمات ظاهری"><Settings size={17}/> تنظیمات ظاهری</button><label className="area-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جستجوی گزارش"/></label><button className="area-logout" onClick={onLogout}><LogOut size={16}/> خروج</button></div></header>
       <section className="area-content"><div className="area-intro"><div><span>گزارش‌های اختصاص‌یافته</span><h2>گزارش‌های قابل دسترس</h2><p>فقط گزارش‌هایی در این فهرست قرار می‌گیرند که مدیر سامانه به حساب شما اختصاص داده است.</p></div><strong>{reports.length} گزارش</strong></div>
         {error&&<div className="area-alert error">{error}</div>}
-        {loading?<div className="area-loading">در حال دریافت گزارش‌ها...</div>:filtered.length===0?<div className="area-panel area-empty"><ShieldCheck size={28}/><b>گزارش مجازی برای نمایش وجود ندارد.</b><span>در صورت نیاز با مدیر سامانه تماس بگیرید.</span></div>:<div className="portal-report-grid">{filtered.map(name=><button className={selected===name?"portal-report selected":"portal-report"} key={name} onClick={()=>setSelected(name)}><span><FileText size={19}/></span><b>{labels[name]??name}</b><small dir="ltr">{name}</small><i>باز کردن گزارش ←</i></button>)}</div>}
-        {selected&&<section className="area-panel report-not-ready"><div><FileText size={22}/><h3>{labels[selected]??selected}</h3></div><p>دسترسی این گزارش برای حساب شما تأیید شده است؛ اما endpoint اجرای آن هنوز از برنامه قدیمی به API جدید منتقل نشده است. پس از انتقال منطق و پارامترهای همین گزارش، نتیجه در Grid پیشرفته نمایش داده خواهد شد.</p><button className="area-secondary" onClick={()=>setSelected("")}>بستن</button></section>}
+        {loading?<div className="area-loading">در حال دریافت گزارش‌ها...</div>:filtered.length===0?<div className="area-panel area-empty"><ShieldCheck size={28}/><b>گزارش مجازی برای نمایش وجود ندارد.</b><span>در صورت نیاز با مدیر سامانه تماس بگیرید.</span></div>:<div className="portal-report-grid">{filtered.map(name=><button className={selected===name?"portal-report selected":"portal-report"} key={name} onClick={()=>{setSelected(name);setReportRows([]);setReportTotal(0);setReportError("");setReportPage(1);}}><span><FileText size={19}/></span><b>{labels[name]??name}</b><small dir="ltr">{name}</small><i>باز کردن گزارش ←</i></button>)}</div>}
+        {selected&&<section className="area-panel report-not-ready"><div className="portal-report-toolbar"><div><FileText size={22}/><h3>{labels[selected]??selected}</h3></div><div><button className="area-primary" disabled={reportLoading} onClick={()=>void loadReport(1)}>{reportLoading?"در حال اجرا...":"اجرای گزارش"}</button><button className="area-secondary" onClick={()=>{setSelected("");setReportRows([]);setReportError("");}}>بستن</button></div></div>
+          <p>داده‌ها فقط از API خواندنی و با کنترل دسترسی سمت سرور دریافت می‌شوند.</p>
+          {reportError&&<div className="area-alert error">{reportError}</div>}
+          {reportRows.length>0&&<><div className="portal-ag-grid"><AgGridReact<Record<string,unknown>> rowData={reportRows} columnDefs={reportColumns} defaultColDef={{sortable:true,filter:true,resizable:true}} theme={themeQuartz} enableRtl={true} animateRows={true}/></div><div className="portal-grid-pagination"><span>{reportTotal.toLocaleString("fa-IR")} ردیف | صفحه {reportPage.toLocaleString("fa-IR")}</span><div><button className="area-secondary" disabled={reportPage<=1||reportLoading} onClick={()=>void loadReport(reportPage-1)}>قبلی</button><button className="area-secondary" disabled={reportPage*100>=reportTotal||reportLoading} onClick={()=>void loadReport(reportPage+1)}>بعدی</button></div></div></>}
+          {!reportLoading&&!reportError&&reportRows.length===0&&reportTotal===0&&<div className="area-empty">برای مشاهده اطلاعات، «اجرای گزارش» را انتخاب کنید.</div>}
+        </section>}
         <div className="area-grid-note"><b>Grid گزارش‌ها</b><span>نمایش داده‌ها با AG Grid پیاده‌سازی شده و زیرساخت مرتب‌سازی، فیلتر، صفحه‌بندی و خروجی CSV آماده است.</span></div>
       </section>
     </main>
