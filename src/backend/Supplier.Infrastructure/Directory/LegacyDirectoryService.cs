@@ -166,20 +166,30 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
     public async Task<IReadOnlyList<LegacyLookupOption>> GetBranchesAsync(CancellationToken cancellationToken)
     {
         const string sql = """
-            SELECT VahedeTejariSN AS Id,
+            SELECT Cast(VahedeTejariSN as varchar) AS Id,
                    REPLACE(VahedeTejariDs, N'ي', N'ی') AS Title
             FROM dbo.Vw_wrpShoabeGhasem
             ORDER BY VahedeTejariDs;
             """;
+        IEnumerable<LegacyLookupOption> rows;
         await using var connection = new SqlConnection(ConnectionString);
-        var rows = await connection.QueryAsync<LegacyLookupOption>(
-            new CommandDefinition(sql, cancellationToken: cancellationToken));
+        try
+        {
+             rows = await connection.QueryAsync<LegacyLookupOption>(
+                new CommandDefinition(sql, cancellationToken: cancellationToken));
+
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
         return rows.AsList();
     }
 
     public async Task<IReadOnlyList<LegacyLookupOption>> GetYearsAsync(CancellationToken cancellationToken)
     {
-        const string sql = "SELECT SalCode AS Id, SalDs AS Title FROM dbo.rpSal ORDER BY SalCode DESC;";
+        const string sql = "SELECT Cast(SalCode as varchar) AS Id, SalDs AS Title FROM dbo.rpSal ORDER BY SalCode DESC;";
         await using var connection = new SqlConnection(ConnectionString);
         var rows = await connection.QueryAsync<LegacyLookupOption>(
             new CommandDefinition(sql, cancellationToken: cancellationToken));
@@ -188,7 +198,7 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
 
     public async Task<IReadOnlyList<LegacyLookupOption>> GetMonthsAsync(CancellationToken cancellationToken)
     {
-        const string sql = "SELECT MahCode AS Id, MahDs AS Title FROM dbo.rpMah ORDER BY MahCode;";
+        const string sql = "SELECT Cast(MahCode as varchar) AS Id, MahDs AS Title FROM dbo.rpMah ORDER BY MahCode;";
         await using var connection = new SqlConnection(ConnectionString);
         var rows = await connection.QueryAsync<LegacyLookupOption>(
             new CommandDefinition(sql, cancellationToken: cancellationToken));

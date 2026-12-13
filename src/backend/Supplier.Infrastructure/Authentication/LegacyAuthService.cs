@@ -20,7 +20,8 @@ public sealed class LegacyAuthService(IConfiguration configuration)
                TaminKonandehSN,
                UserName,
                FlagAdmin AS IsAdmin,
-               UserStatus
+               UserStatus,
+               TaminKonandehDs
         FROM dbo.Vw_wrpTaminKonandehLogin
         WHERE UserName = @UserName AND Password = @Password;
         """;
