@@ -257,9 +257,6 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     }
     if(reportName==="RavandForooshNew"&&(filters.typeShobe??"0")==="0"&&filters.vahedeTejariSNs)
       return "برای گزارش در سطح شرکت، نباید شعبه‌ای انتخاب شده باشد.";
-    const dateDigits=(value:string|undefined)=>value?Number(value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[^0-9]/g,"")):0;
-    const start=dateDigits(filters.startDate),end=dateDigits(filters.endDate);
-    if(start&&end&&start>end)return "بازه تاریخ نامعتبر است؛ تاریخ «از» باید کوچک‌تر یا مساوی تاریخ «تا» باشد.";
     return null;
   };
 
@@ -380,17 +377,16 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       const dateDigits=latinDate.replace(/[^0-9]/g,"");
       const pickerValue=dateDigits.length===8
         ? new DateObject({
-            date:[Number(dateDigits.slice(0,4)),Number(dateDigits.slice(4,6)),Number(dateDigits.slice(6,8))],
+            year:Number(dateDigits.slice(0,4)),
+            month:Number(dateDigits.slice(4,6)),
+            day:Number(dateDigits.slice(6,8)),
             calendar:persian,
             locale:persian_fa
           })
         : "";
       control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={pickerValue} onChange={date=>{
-        if(!date||Array.isArray(date)){setValue(field.key,"");return;}
-        const year=String(date.year).padStart(4,"0");
-        const month=String(date.month.number).padStart(2,"0");
-        const day=String(date.day).padStart(2,"0");
-        setValue(field.key,`${year}/${month}/${day}`);
+        if(!date)return;
+        setValue(field.key,date.format("YYYY/MM/DD"));
       }} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
     } else {
       control=<input type="text" value={filters[field.key]??""} placeholder={field.placeholder??"مقدار را وارد کنید"} onChange={e=>setValue(field.key,e.target.value)}/>;
