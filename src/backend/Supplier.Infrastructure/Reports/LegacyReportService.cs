@@ -56,6 +56,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         int? typeShobe,
         int? typeMojoodi,
         int? factorDateIsChecked,
+        int? typeRooz,
         bool? showWithCustomersInfo,
         string? noeAsnafSNs,
         string? kalaNOs,
@@ -87,7 +88,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("FromDate", startDate);
                 parameters.Add("ToDate", endDate);
                 parameters.Add("TypeShobe", typeShobe ?? 1);
-                parameters.Add("TypeRooz", typeMojoodi ?? 1);
+                parameters.Add("TypeRooz", typeRooz ?? 1);
                 break;
             case "ForooshMojoodiShoab":
                 parameters.Add("TaminKonandeSN", supplierIds);
