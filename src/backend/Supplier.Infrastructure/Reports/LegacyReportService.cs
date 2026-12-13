@@ -103,6 +103,13 @@ public sealed class LegacyReportService(IConfiguration configuration)
         var supplierIds = await ResolveSupplierScopeAsync(
             connection, supplierId, isAdmin, requestedSupplierIds, cancellationToken);
 
+        var defaultStart = string.Equals(reportName, "RavandForooshNew", StringComparison.OrdinalIgnoreCase)
+            ? PersianMonthStart(DateTime.Today)
+            : PersianDate(DateTime.Today.AddDays(-30));
+        startDate = NormalizePersianDate(startDate, defaultStart);
+        endDate = NormalizePersianDate(endDate, PersianDate(DateTime.Today));
+        tarikh = NormalizePersianDate(tarikh, PersianDate(DateTime.Today.AddDays(-30)));
+
         var parameters = new DynamicParameters();
         switch (reportName)
         {
@@ -201,6 +208,26 @@ public sealed class LegacyReportService(IConfiguration configuration)
         var total = allRows.Count;
         var rows = allRows.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
         return new LegacyReportPage(rows, total, page, pageSize);
+    }
+
+    private static string NormalizePersianDate(string? value, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return fallback;
+        var digits = new string(value.Where(char.IsDigit).ToArray());
+        return digits.Length == 8 ? digits : value.Replace("/", "").Replace("-", "").Trim();
+    }
+
+    private static string PersianDate(DateTime date)
+    {
+        var calendar = new System.Globalization.PersianCalendar();
+        return $"{calendar.GetYear(date):0000}{calendar.GetMonth(date):00}{calendar.GetDayOfMonth(date):00}";
+    }
+
+    private static string PersianMonthStart(DateTime date)
+    {
+        var calendar = new System.Globalization.PersianCalendar();
+        var firstDay = calendar.ToDateTime(calendar.GetYear(date), calendar.GetMonth(date), 1, 0, 0, 0, 0);
+        return PersianDate(firstDay);
     }
 
     private static async Task<string> ResolveSupplierScopeAsync(
