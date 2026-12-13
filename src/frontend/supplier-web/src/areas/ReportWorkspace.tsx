@@ -208,7 +208,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       if(["ForooshMojoodiShoab","ForooshMojoodiKala","ForooshMojoodiKalaShoab"].includes(reportName))
         data=data.filter(row=>row.IsSumRow!==true&&row.isSumRow!==true);
       if(!data.length)throw new Error("داده‌ای برای خروجی گرفتن وجود ندارد.");
-      const keys=Object.keys(data[0]);
+      const keys=Object.keys(data[0]).filter(key=>key!=="IsSumRow"&&key!=="isSumRow");
       const escape=(value:unknown)=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
       const table=`<table border="1"><thead><tr>${keys.map(k=>`<th>${escape(k)}</th>`).join("")}</tr></thead><tbody>${data.map(row=>`<tr>${keys.map(k=>`<td>${escape(row[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
       const blob=new Blob(["\\uFEFF",`<html><head><meta charset="utf-8"></head><body dir="rtl">${table}</body></html>`],{type:"application/vnd.ms-excel;charset=utf-8"});
