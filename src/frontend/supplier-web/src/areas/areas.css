@@ -189,3 +189,7 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 .report-radio-options{display:flex;flex-wrap:wrap;gap:8px;min-height:40px;align-items:center}
 .report-radio-options label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#e5e8ef);border-radius:8px;padding:8px 10px;background:var(--surface,#fff);font-size:10px;cursor:pointer}
 .report-radio-options input{accent-color:var(--accent,#3478e5);width:14px;height:14px}
+
+
+.report-filter-field .rmdp-container{width:100%}
+.report-filter-field .report-jalali-date{width:100%;min-height:40px;border:1px solid var(--border,#e5e8ef);border-radius:9px;background:var(--surface,#fff);color:var(--text,#20243a);padding:8px 10px;font:inherit;font-size:11px;outline:none}
