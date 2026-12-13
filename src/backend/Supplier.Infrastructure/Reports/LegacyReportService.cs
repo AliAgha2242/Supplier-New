@@ -18,6 +18,9 @@ public sealed class LegacyReportService(IConfiguration configuration)
             ["ForooshMojoodiKala"] = "wrpSPR_AmalkardeShoabTaminKonandehKhasKala2",
             ["ForooshMojoodiKalaShoab"] = "wrpSPR_AmalkardeTaminKonandehKhas_NEW2",
             ["ForooshMojoodiKalaShoabMahanehNew"] = "GetAmareChardahMahaneh2",
+            ["RavandForooshNew"] = "_rpSPG_RavandeForoosh",
+            ["AmalkardeKalaeeyMoshtariyan_Address"] = "GetAmalkardeKalaeeyMoshtariyan_New",
+            ["ForooshTaminkonandehgan"] = "WrpSpr_GetForooshDarkhast",
             ["ForooshMojodi_Codegeneric"] = "wrpSPR_ForooshMojodi_Codegeneric",
             ["VazyateEnghezayeKala"] = "SPG_VazyateEnghezayeKala",
             ["ForooshPakhshKala"] = "SP_ForooshPakhshKala",
@@ -52,6 +55,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         string? endDate,
         int? typeShobe,
         int? typeMojoodi,
+        int? factorDateIsChecked,
         bool? showWithCustomersInfo,
         string? noeAsnafSNs,
         string? kalaNOs,
@@ -67,12 +71,24 @@ public sealed class LegacyReportService(IConfiguration configuration)
             .First(name => string.Equals(name, reportName, StringComparison.OrdinalIgnoreCase));
 
         await using var connection = new SqlConnection(ConnectionString);
+        if (string.Equals(reportName, "RavandForooshNew", StringComparison.OrdinalIgnoreCase) && factorDateIsChecked == 0)
+            procedure = "_rpSPG_RavandeForooshByDateDarkhast";
+
         var supplierIds = await ResolveSupplierScopeAsync(
             connection, supplierId, isAdmin, requestedSupplierIds, cancellationToken);
 
         var parameters = new DynamicParameters();
         switch (reportName)
         {
+            case "RavandForooshNew":
+                parameters.Add("KalaSN", productIds);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("TaminKonandehSN", supplierIds);
+                parameters.Add("FromDate", startDate);
+                parameters.Add("ToDate", endDate);
+                parameters.Add("TypeShobe", typeShobe ?? 1);
+                parameters.Add("TypeRooz", typeMojoodi ?? 1);
+                break;
             case "ForooshMojoodiShoab":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("TaminKonandehLoginSN", loginId);
@@ -139,6 +155,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("Tatarikh", endDate);
                 break;
             case "AmalkardeKalaeeyMoshtariyan":
+            case "AmalkardeKalaeeyMoshtariyan_Address":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("Sal", years);
                 parameters.Add("Mah", months);
