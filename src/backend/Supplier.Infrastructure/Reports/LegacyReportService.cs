@@ -110,6 +110,12 @@ public sealed class LegacyReportService(IConfiguration configuration)
         startDate = NormalizePersianDate(startDate, defaultStart);
         endDate = NormalizePersianDate(endDate, PersianDate(DateTime.Today));
         tarikh = NormalizePersianDate(tarikh, PersianDate(DateTime.Today.AddDays(-30)));
+        if (DateOnly.TryParseExact(startDate, "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var parsedStart) &&
+            DateOnly.TryParseExact(endDate, "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var parsedEnd) &&
+            parsedStart > parsedEnd)
+            throw new ArgumentException("بازه تاریخ نامعتبر است؛ تاریخ شروع باید کوچک‌تر یا مساوی تاریخ پایان باشد.");
 
         var selectedBusinessUnits = string.IsNullOrWhiteSpace(businessUnitIds) ? null : businessUnitIds;
         var selectedProducts = string.IsNullOrWhiteSpace(productIds) ? null : productIds;

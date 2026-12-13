@@ -230,6 +230,10 @@ reports.MapGet("/{reportName}/data", async (
     {
         return Results.Problem(ex.Message, statusCode: StatusCodes.Status403Forbidden);
     }
+    catch (ArgumentException ex)
+    {
+        return Results.BadRequest(new { message = ex.Message });
+    }
     catch (Exception ex)
     {
         app.Logger.LogError(ex, "Legacy report {ReportName} execution failed for user {UserName}.",
