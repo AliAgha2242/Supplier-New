@@ -8,7 +8,7 @@ const labels:Record<string,string>={ForooshMojoodiShoab:"فروش و موجود�
 export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()=>void}){
   const [reports,setReports]=useState<string[]>([]);
   const [selected,setSelected]=useState(()=>window.location.pathname.toLowerCase()==="/portal/report"?(new URLSearchParams(window.location.search).get("name")??""):"");
-  const standaloneReport=window.location.pathname.toLowerCase()==="/portal/report";
+  const standaloneReport=window.location.pathname.toLowerCase()==="/portal/report"&&new URLSearchParams(window.location.search).get("run")==="1";
   const [query,setQuery]=useState("");
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -53,7 +53,7 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
         {!selected&&<>
           <div className="area-intro"><div><span>گزارش‌های اختصاص‌یافته</span><h2>گزارش‌های قابل دسترس</h2><p>فقط گزارش‌هایی در این فهرست قرار می‌گیرند که مدیر سامانه به حساب شما اختصاص داده است.</p></div><strong>{reports.length} گزارش</strong></div>
           {error&&<div className="area-alert error">{error}</div>}
-          {loading?<div className="area-loading">در حال دریافت گزارش‌ها...</div>:filtered.length===0?<div className="area-panel area-empty"><ShieldCheck size={28}/><b>گزارش مجازی برای نمایش وجود ندارد.</b><span>در صورت نیاز با مدیر سامانه تماس بگیرید.</span></div>:<div className="portal-report-grid">{filtered.map(name=><button className="portal-report" key={name} onClick={()=>{const target=new URL("/portal/report",window.location.origin);target.searchParams.set("name",name);window.open(target.toString(),"_blank","noopener,noreferrer");}}><span><FileText size={19}/></span><b>{labels[name]??name}</b><small dir="ltr">{name}</small><i>باز کردن گزارش ←</i></button>)}</div>}
+          {loading?<div className="area-loading">در حال دریافت گزارش‌ها...</div>:filtered.length===0?<div className="area-panel area-empty"><ShieldCheck size={28}/><b>گزارش مجازی برای نمایش وجود ندارد.</b><span>در صورت نیاز با مدیر سامانه تماس بگیرید.</span></div>:<div className="portal-report-grid">{filtered.map(name=><button className="portal-report" key={name} onClick={()=>setSelected(name)}><span><FileText size={19}/></span><b>{labels[name]??name}</b><small dir="ltr">{name}</small><i>باز کردن گزارش ←</i></button>)}</div>}
         </>}
         {selected&&<ReportWorkspace reportName={selected} onBack={()=>setSelected("")}/>}
       </section>
