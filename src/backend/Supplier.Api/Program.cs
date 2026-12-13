@@ -204,7 +204,8 @@ reports.MapGet("/{reportName}/data", async (
 
     var defaultBusinessUnit = decimal.TryParse(principal.FindFirstValue("VahedeTejariSN"),
         System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var defaultBranch)
-        ? defaultBranch : (decimal?)null;
+        ? defaultBranch
+        : await directory.GetUserBusinessUnitAsync(loginId, cancellationToken);
     var query = context.Request.Query;
     var page = int.TryParse(query["page"], out var requestedPage) ? Math.Max(1, requestedPage) : 1;
     var pageSize = int.TryParse(query["pageSize"], out var requestedSize) ? (requestedSize == -1 ? int.MaxValue : Math.Clamp(requestedSize, 1, 500)) : 100;
