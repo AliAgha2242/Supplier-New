@@ -44,7 +44,7 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
   const reportGroups=useMemo(()=>{
     const definitions=[
       {title:"درخواست‌های فروش",match:(name:string)=>name==="ForooshTaminkonandehgan"},
-      {title:"فروش و موجودی",match:(name:string)=>(name.startsWith("Foroosh")&&name!=="ForooshTaminkonandehgan")||name==="RavandForooshNew"},
+      {title:"فروش و موجودی",match:(name:string)=>(name.startsWith("Foroosh")&&name!=="ForooshTaminkonandehgan"&&!name.toLowerCase().includes("webservice"))||name==="RavandForooshNew"},
       {title:"عملکرد مشتریان",match:(name:string)=>name.startsWith("AmalkardeKalaeey")},
       {title:"گزارش‌های وب‌سرویس",match:(name:string)=>name.toLowerCase().includes("webservice")||name==="TaghirNerkhWebService"},
       {title:"کالا و انقضا",match:(name:string)=>name==="VazyateEnghezayeKala"||name==="MojoodiTaminkonandeganParsdaroo"},
