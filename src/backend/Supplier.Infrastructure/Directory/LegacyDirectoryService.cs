@@ -138,7 +138,7 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
 
 
     public async Task<IReadOnlyList<LegacyLookupOption>> GetSuppliersAsync(
-        decimal supplierId, bool isAdmin, bool isDrug, CancellationToken cancellationToken)
+        decimal supplierId, bool isDrug, CancellationToken cancellationToken)
     {
         await using var connection = new SqlConnection(ConnectionString);
         var procedure = isDrug ? "GetTaminKonandeh_Daroo" : "GetTaminKonandeh";
