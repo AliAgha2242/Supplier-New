@@ -63,6 +63,8 @@ public sealed class LegacyReportService(IConfiguration configuration)
         var isProcedure = Procedures.TryGetValue(reportName, out var procedure);
         if (!isProcedure && !TextQueries.TryGetValue(reportName, out procedure))
             throw new KeyNotFoundException("اجرای این گزارش هنوز به API جدید منتقل نشده است.");
+        reportName = Procedures.Keys.Concat(TextQueries.Keys)
+            .First(name => string.Equals(name, reportName, StringComparison.OrdinalIgnoreCase));
 
         await using var connection = new SqlConnection(ConnectionString);
         var supplierIds = await ResolveSupplierScopeAsync(
