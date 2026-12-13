@@ -8,20 +8,20 @@ namespace Supplier.Infrastructure.Authentication;
 public sealed record LegacyUser(
     decimal TaminKonandehLoginSN,
     decimal TaminKonandehSN,
-    string TaminKonandehDs,
     string UserName,
     bool? IsAdmin,
-    bool UserStatus);
+    bool UserStatus,
+        string? TaminKonandehDs = null);
 
 public sealed class LegacyAuthService(IConfiguration configuration)
 {
     private const string LoginSql = """
         SELECT TaminKonandehLoginSN,
-               TaminKonandehDs,
                TaminKonandehSN,
                UserName,
                FlagAdmin AS IsAdmin,
-               UserStatus
+               UserStatus,
+               TaminKonandehDs
         FROM dbo.Vw_wrpTaminKonandehLogin
         WHERE UserName = @UserName AND Password = @Password;
         """;
@@ -33,9 +33,18 @@ public sealed class LegacyAuthService(IConfiguration configuration)
     public async Task<LegacyUser?> LoginAsync(string userName, string password, CancellationToken cancellationToken)
     {
         await using var connection = new SqlConnection(ConnectionString);
-        return await connection.QuerySingleOrDefaultAsync<LegacyUser>(
-            new CommandDefinition(LoginSql, new { UserName = userName, Password = password },
-                cancellationToken: cancellationToken));
+        try
+        {
+
+            return await connection.QuerySingleOrDefaultAsync<LegacyUser>(
+                new CommandDefinition(LoginSql, new { UserName = userName, Password = password },
+                    cancellationToken: cancellationToken));
+        }
+        catch (Exception ex)
+        {
+
+            throw;
+        }
     }
 
     public async Task RecordEventAsync(string userName, string eventDescription, CancellationToken cancellationToken)

@@ -73,7 +73,7 @@ auth.MapPost("/login", async (LoginRequest request, LegacyAuthService service,
     var claims = new List<Claim>
     {
         new(ClaimTypes.NameIdentifier, user.UserName),
-        new(ClaimTypes.Name, user.TaminKonandehDs),
+        new(ClaimTypes.Name, user.TaminKonandehDs??"نام تامین کننده"),
         new("TaminKonandehSN", user.TaminKonandehSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("TaminKonandehLoginSN", user.TaminKonandehLoginSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("IsAdmin", (user.IsAdmin ?? false).ToString())
