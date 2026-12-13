@@ -54,7 +54,7 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
             "ForooshMojoodiKalaShoabMahanehNew", "RavandForooshNew",
             "AmalkardeKalaeeyMoshtariyan", "AmalkardeKalaeeyMoshtariyan_Address",
             "ForooshPakhshKala", "TaminMojoodiWebService", "TaminForooshWebService",
-            "ForooshKhalesMojoodi", "ForooshkhalesMojoodi", "ForooshWebService",
+            "ForooshkhalesMojoodi", "ForooshWebService",
             "TaghirNerkhWebService", "ForooshMojodi_Codegeneric", "VazyateEnghezayeKala",
             "ZamaneBeroozResani", "MojoodiTaminkonandeganParsdaroo", "ForooshTaminkonandehgan"
         };
