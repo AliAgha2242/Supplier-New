@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
-import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef } from "ag-grid-community";
-ModuleRegistry.registerModules([AllCommunityModule]);
+import { themeQuartz, type ColDef } from "ag-grid-community";
 import { Command, FileText, KeyRound, LogOut, RefreshCw, Search, ShieldCheck, Users, X } from "lucide-react";
 
 type User = { taminKonandehLoginSN:number; taminKonandehSN:number; taminKonandehDs:string|null; userName:string; isAdmin:boolean|null; userStatus:boolean|null; taminKonandehNo:string|null };
