@@ -152,6 +152,31 @@ reports.MapGet("/lookups/products", async (
     return Results.Ok(products);
 });
 
+
+reports.MapGet("/lookups/suppliers", async (
+    HttpContext context, ClaimsPrincipal principal, LegacyDirectoryService directory,
+    CancellationToken cancellationToken) =>
+{
+    var isAdmin = bool.TryParse(principal.FindFirstValue("IsAdmin"), out var adminFlag) && adminFlag;
+    if (!decimal.TryParse(principal.FindFirstValue("TaminKonandehSN"),
+        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var supplierId))
+        return Results.Forbid();
+    var isDrug = bool.TryParse(context.Request.Query["isDrug"], out var drugFlag) && drugFlag;
+    return Results.Ok(await directory.GetSuppliersAsync(supplierId, isAdmin, isDrug, cancellationToken));
+}).RequireAuthorization();
+
+reports.MapGet("/lookups/branches", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetBranchesAsync(cancellationToken))).RequireAuthorization();
+
+reports.MapGet("/lookups/years", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetYearsAsync(cancellationToken))).RequireAuthorization();
+
+reports.MapGet("/lookups/months", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetMonthsAsync(cancellationToken))).RequireAuthorization();
+
+reports.MapGet("/lookups/customer-types", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetCustomerTypesAsync(cancellationToken))).RequireAuthorization();
+
 reports.MapGet("/{reportName}/data", async (
     string reportName, HttpContext context, ClaimsPrincipal principal,
     LegacyDirectoryService directory, LegacyReportService reportService,
