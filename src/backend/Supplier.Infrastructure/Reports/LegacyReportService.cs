@@ -71,54 +71,65 @@ public sealed class LegacyReportService(IConfiguration configuration)
             connection, supplierId, isAdmin, requestedSupplierIds, cancellationToken);
 
         var parameters = new DynamicParameters();
-        parameters.Add("TaminKonandeSN", supplierIds);
-        parameters.Add("TaminKonandehLoginSN", loginId);
-
         switch (reportName)
         {
             case "ForooshMojoodiShoab":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("TaminKonandehLoginSN", loginId);
                 parameters.Add("VahedeTejariSN", businessUnitIds);
                 break;
             case "ForooshMojoodiKala":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("TaminKonandehLoginSN", loginId);
                 parameters.Add("KalaSN", productIds);
                 break;
             case "ForooshMojoodiKalaShoab":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("TaminKonandehLoginSN", loginId);
                 parameters.Add("VahedeTejariSN", businessUnitIds);
                 parameters.Add("KalaSN", productIds);
                 break;
             case "ForooshMojoodiKalaShoabMahanehNew":
+                parameters.Add("TaminKonandeSN", supplierIds);
+                parameters.Add("TaminKonandehLoginSN", loginId);
                 parameters.Add("Sal", years);
                 parameters.Add("Mah", months);
                 parameters.Add("VahedeTejariSn", businessUnitIds);
                 parameters.Add("Type", type);
                 break;
             case "ForooshMojodi_Codegeneric":
+                parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("VahedeTejariSN", businessUnitIds);
                 parameters.Add("KalaLatinDS", productIds);
                 parameters.Add("Type", typeShobe ?? 0);
                 parameters.Add("ShowType", typeMojoodi ?? 0);
                 break;
             case "VazyateEnghezayeKala":
+                parameters.Add("TaminKonandehSNs", supplierIds);
                 parameters.Add("KalaSNs", productIds);
                 parameters.Add("VahedeTejariSNs", businessUnitIds);
                 break;
             case "ForooshPakhshKala":
+                parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("VahedeTejariSN", businessUnitIds);
                 parameters.Add("KalaSN", productIds);
                 parameters.Add("StartDate", startDate);
                 parameters.Add("EndDate", endDate);
                 break;
             case "TaminMojoodiWebService":
+                parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("VahedeTejariSN", businessUnitIds);
                 parameters.Add("Tarikh", tarikh);
                 break;
             case "TaminForooshWebService":
+                parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("VahedeTejariSN", businessUnitIds);
                 parameters.Add("AzTarikh", startDate);
                 parameters.Add("TaTarikh", endDate);
                 parameters.Add("withoutMoshtariInfo", showWithCustomersInfo ?? false);
                 break;
             case "TaghirNerkhWebService":
+                parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("AzTarikh", startDate);
                 parameters.Add("TaTarikh", endDate);
                 break;
@@ -128,6 +139,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("Tatarikh", endDate);
                 break;
             case "AmalkardeKalaeeyMoshtariyan":
+                parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("Sal", years);
                 parameters.Add("Mah", months);
                 parameters.Add("NoeAsnafSN", noeAsnafSNs);
