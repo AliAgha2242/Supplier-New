@@ -192,6 +192,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     try{
       const query=new URLSearchParams({page:"1",pageSize:"-1"});
       Object.entries(filters).forEach(([key,value])=>{if(value.trim())query.set(key,value.trim());});
+      fields.filter(field=>field.kind==="radio"&&!filters[field.key]).forEach(field=>{if(field.options?.[0])query.set(field.key,field.options[0].value);});
       const response=await fetch(`${API}/api/reports/${encodeURIComponent(reportName)}/data?${query}`,{credentials:"include"});
       const payload=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(typeof payload.detail==="string"?payload.detail:"دریافت فایل گزارش ناموفق بود.");
