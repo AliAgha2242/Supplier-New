@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
-import type { ColDef, GridApi } from "ag-grid-community";
+import type { ColDef, ColGroupDef, GridApi } from "ag-grid-community";
 import { ArrowRight, Download, FileText, Play, RefreshCw } from "lucide-react";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
@@ -193,7 +193,37 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     }catch(e){setRows([]);setTotal(0);setError(e instanceof Error?e.message:"خطا در اجرای گزارش");}
     finally{setBusy(false);}
   };
-  const columns=useMemo<ColDef<Record<string,unknown>>[]>(()=>rows.length?Object.keys(rows[0]).map(key=>({field:key,headerName:columnLabels[key]??key,tooltipField:key,minWidth:145,flex:1,filter:true,sortable:true,resizable:true,hide:key==="IsSumRow"||key==="isSumRow"})):[],[rows]);
+  const flatColumns=useMemo<ColDef<Record<string,unknown>>[]>(()=>rows.length?Object.keys(rows[0]).map(key=>({field:key,headerName:columnLabels[key]??key,tooltipField:key,minWidth:145,flex:1,filter:true,sortable:true,resizable:true,hide:key==="IsSumRow"||key==="isSumRow"})):[],[rows]);
+  const columns=useMemo<(ColDef<Record<string,unknown>>|ColGroupDef<Record<string,unknown>>)[]>(()=>{
+    const available=new Map(flatColumns.map(column=>[String(column.field),column]));
+    const used=new Set<string>();
+    const take=(keys:string[])=>keys.flatMap(key=>{const column=available.get(key);if(!column)return[];used.add(key);return[column];});
+    const result:(ColDef<Record<string,unknown>>|ColGroupDef<Record<string,unknown>>)[]=[];
+    const addBase=(keys:string[])=>result.push(...take(keys));
+    const addGroup=(headerName:string,keys:string[])=>{const children=take(keys);if(children.length)result.push({headerName,children});};
+    if(reportName==="ForooshMojoodiShoab"){
+      addBase(["VahedeTejariDs"]);
+      addGroup("فروش از ابتدای سال",["TedadeForush","TedadeForushKarton","Forush"]);
+      addGroup("فروش از ابتدای ماه",["TedadeMah","TedadeKartonMah","MablagheMah"]);
+      addGroup("موجودی",["Mojudi","MojudiKarton","MojudiRiali"]);
+    } else if(reportName==="ForooshMojoodiKala"){
+      addBase(["KalaNo","KalaDs"]);
+      addGroup("فروش از ابتدای سال",["TedadeForush","TedadKartonForoosh","Forush"]);
+      addGroup("فروش از ابتدای ماه",["TedadeMah","TedadKartonMah","MablagheMah"]);
+      addGroup("موجودی",["Mojudi","MojudiKarton","MojudiRiali"]);
+    } else if(reportName==="ForooshMojoodiKalaShoab"){
+      addBase(["VahedeTejariDs","KalaNo","KalaDs"]);
+      addGroup("فروش از ابتدای سال",["TedadeSal","TedadKartonSal","MablagheSal"]);
+      addGroup("فروش از ابتدای ماه",["TedadeMah","TedadKartonMah","MablagheMah"]);
+      addGroup("موجودی",["Mojodi","MojudiKarton","MojudiRiali"]);
+    } else if(reportName==="ForooshMojoodiKalaShoabMahanehNew"){
+      addBase(["VahedeTejariDs","KalaNo","KalaDs"]);
+      addGroup("فروش خالص",["TedadekhaleseMah","ForushKhaleseMah","RialBudget"]);
+      addGroup("موجودی تا پایان ماه انتخاب‌شده",["Mojudi","MojudiRiali"]);
+    }
+    result.push(...flatColumns.filter(column=>!used.has(String(column.field))));
+    return result;
+  },[flatColumns,reportName]);
 
   const displayRows=useMemo(()=>{
     if(["ForooshMojoodiShoab","ForooshMojoodiKala","ForooshMojoodiKalaShoab","ForooshMojoodiKalaShoabMahanehNew"].includes(reportName))
@@ -264,10 +294,10 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups} onClick={()=>void run()}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش"}</button><span>برای اجرای مجدد، فیلترها را تغییر دهید و اجرا را بزنید.</span></div>
     </section>
     <section className="area-panel report-results">
-      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>گروه‌بندی <select value={groupBy} onChange={e=>setGroupBy(e.target.value)}><option value="">بدون گروه‌بندی</option>{columns.map(col=><option key={String(col.field)} value={String(col.field)}>{col.headerName}</option>)}</select></label><label>تعداد در صفحه <select value={pageSize} onChange={e=>setPageSize(Number(e.target.value))}><option value={5}>۵</option><option value={10}>۱۰</option><option value={15}>۱۵</option><option value={20}>۲۰</option><option value={30}>۳۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={exporting||busy} onClick={()=>void exportExcel()}><Download size={15}/>{exporting?"در حال آماده‌سازی...":"خروجی Excel"}</button><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> CSV صفحه</button></div></div>
+      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>گروه‌بندی <select value={groupBy} onChange={e=>setGroupBy(e.target.value)}><option value="">بدون گروه‌بندی</option>{flatColumns.filter(col=>!col.hide).map(col=><option key={String(col.field)} value={String(col.field)}>{col.headerName}</option>)}</select></label><label>تعداد در صفحه <select value={pageSize} onChange={e=>setPageSize(Number(e.target.value))}><option value={5}>۵</option><option value={10}>۱۰</option><option value={15}>۱۵</option><option value={20}>۲۰</option><option value={30}>۳۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={exporting||busy} onClick={()=>void exportExcel()}><Download size={15}/>{exporting?"در حال آماده‌سازی...":"خروجی Excel"}</button><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> CSV صفحه</button></div></div>
       {error&&<div className="area-alert error">{error}</div>}
       {busy&&<div className="area-loading">در حال دریافت اطلاعات گزارش...</div>}
-      {rows.length>0&&<>{groupBy?<div className="report-grouped-results">{groupedRows.map(([value,items])=><details key={value} open><summary>{value} <span>{items.length.toLocaleString("fa-IR")} ردیف</span></summary><div className="area-table-wrap"><table className="area-table"><thead><tr>{columns.map(col=><th key={String(col.field)}>{col.headerName}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={index}>{columns.map(col=><td key={String(col.field)}>{String(row[String(col.field)]??"")}</td>)}</tr>)}</tbody></table></div></details>)}</div>:<div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={displayRows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} pagination={pageSize!==-1} paginationPageSize={pageSize===-1?Math.max(rows.length,1):pageSize} paginationPageSizeSelector={false} getRowClass={event=>event.data?.IsSumRow===true||event.data?.isSumRow===true?"report-sum-row":undefined} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div>}<div className="report-grid-count">{total.toLocaleString("fa-IR")} ردیف در نتیجه گزارش</div></>}
+      {rows.length>0&&<>{groupBy?<div className="report-grouped-results">{groupedRows.map(([value,items])=><details key={value} open><summary>{value} <span>{items.length.toLocaleString("fa-IR")} ردیف</span></summary><div className="area-table-wrap"><table className="area-table"><thead><tr>{flatColumns.filter(col=>!col.hide).map(col=><th key={String(col.field)}>{col.headerName}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={index}>{flatColumns.filter(col=>!col.hide).map(col=><td key={String(col.field)}>{String(row[String(col.field)]??"")}</td>)}</tr>)}</tbody></table></div></details>)}</div>:<div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={displayRows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} pagination={pageSize!==-1} paginationPageSize={pageSize===-1?Math.max(rows.length,1):pageSize} paginationPageSizeSelector={false} getRowClass={event=>event.data?.IsSumRow===true||event.data?.isSumRow===true?"report-sum-row":undefined} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div>}<div className="report-grid-count">{total.toLocaleString("fa-IR")} ردیف در نتیجه گزارش</div></>}
       {!busy&&rows.length===0&&!error&&<div className="area-empty">پس از انتخاب پارامترها، گزارش را اجرا کنید.</div>}
     </section>
   </section>;
