@@ -89,6 +89,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const [rows,setRows]=useState<Record<string,unknown>[]>([]);
   const [total,setTotal]=useState(0);
   const [page,setPage]=useState(1);
+  const [pageSize,setPageSize]=useState(100);
   const [busy,setBusy]=useState(false);
   const [loadingLookups,setLoadingLookups]=useState(true);
   const [error,setError]=useState("");
@@ -155,10 +156,10 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   },[lookups,reportName]);
 
   const setValue=(key:string,value:string)=>setFilters(old=>({...old,[key]:value}));
-  const run=async(targetPage=1)=>{
+  const run=async(targetPage=1,targetPageSize=pageSize)=>{
     setBusy(true);setError("");
     try{
-      const query=new URLSearchParams({page:String(targetPage),pageSize:"100"});
+      const query=new URLSearchParams({page:String(targetPage),pageSize:String(targetPageSize)});
       Object.entries(filters).forEach(([key,value])=>{if(value.trim())query.set(key,value.trim());});
       const response=await fetch(`${API}/api/reports/${encodeURIComponent(reportName)}/data?${query}`,{credentials:"include"});
       const payload=await response.json().catch(()=>({}));
@@ -200,10 +201,10 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups} onClick={()=>void run(1)}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش"}</button><span>برای اجرای مجدد، فیلترها را تغییر دهید و اجرا را بزنید.</span></div>
     </section>
     <section className="area-panel report-results">
-      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> خروجی CSV</button></div>
+      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>تعداد در صفحه <select value={pageSize} onChange={e=>{const size=Number(e.target.value);setPageSize(size);void run(1,size);}}><option value={10}>۱۰</option><option value={20}>۲۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> خروجی CSV</button></div></div>
       {error&&<div className="area-alert error">{error}</div>}
       {busy&&<div className="area-loading">در حال دریافت اطلاعات گزارش...</div>}
-      {rows.length>0&&<><div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={rows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div><div className="portal-grid-pagination"><span>{total.toLocaleString("fa-IR")} ردیف | صفحه {page.toLocaleString("fa-IR")}</span><div><button className="area-secondary" disabled={page<=1||busy} onClick={()=>void run(page-1)}>قبلی</button><button className="area-secondary" disabled={page*100>=total||busy} onClick={()=>void run(page+1)}>بعدی</button></div></div></>}
+      {rows.length>0&&<><div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={rows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div><div className="portal-grid-pagination"><span>{total.toLocaleString("fa-IR")} ردیف | صفحه {page.toLocaleString("fa-IR")}</span>{pageSize!==-1&&<div><button className="area-secondary" disabled={page<=1||busy} onClick={()=>void run(page-1)}>قبلی</button><button className="area-secondary" disabled={page*pageSize>=total||busy} onClick={()=>void run(page+1)}>بعدی</button></div>}</div></>}
       {!busy&&rows.length===0&&!error&&<div className="area-empty">پس از انتخاب پارامترها، گزارش را اجرا کنید.</div>}
     </section>
   </section>;
