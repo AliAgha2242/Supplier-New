@@ -174,7 +174,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("TaTarikh", endDate);
                 break;
             case "ForooshkhalesMojoodi":
-                parameters.Add("TaminkonandehSn", !string.IsNullOrWhiteSpace(requestedSupplierIds) && decimal.TryParse(requestedSupplierIds.Split(',')[0], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var selectedSupplier) ? selectedSupplier : supplierId);
+                parameters.Add("TaminkonandehSn", decimal.TryParse(supplierIds.Split(',')[0], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var selectedSupplier) ? selectedSupplier : supplierId);
                 parameters.Add("Aztarikh", startDate);
                 parameters.Add("Tatarikh", endDate);
                 break;
