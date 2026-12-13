@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 namespace Supplier.Infrastructure.Reports;
 
 public sealed record LegacyReportPage(IReadOnlyList<IDictionary<string, object?>> Rows, int Total, int Page, int PageSize);
+public sealed record LegacyProductOption(string KalaSN, string KalaDs);
 
 public sealed class LegacyReportService(IConfiguration configuration)
 {
@@ -39,6 +40,28 @@ public sealed class LegacyReportService(IConfiguration configuration)
         };
 
     public static bool Supports(string reportName) => Procedures.ContainsKey(reportName) || TextQueries.ContainsKey(reportName);
+
+    public async Task<IReadOnlyList<LegacyProductOption>> GetProductsAsync(
+        decimal supplierId, bool isAdmin, string? requestedSupplierIds, bool byKalaNo,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        var supplierIds = await ResolveSupplierScopeAsync(
+            connection, supplierId, isAdmin, requestedSupplierIds, cancellationToken);
+        const string sql = """
+            SELECT CASE WHEN @ByKalaNo = 1 THEN CAST(KalaNO AS varchar(50))
+                        ELSE CAST(KalaSN AS varchar(50)) END AS KalaSN,
+                   REPLACE(KalaDs, N'ي', N'ی') + N'---' + KalaNO AS KalaDs
+            FROM dbo.wrpKalaTaminKonandehForoosh
+            WHERE ISNULL(@TaminKonandeSNs, '') = ''
+               OR TaminKonandeSN IN (SELECT col1 FROM dbo.StrToTable(@TaminKonandeSNs))
+            ORDER BY KalaDs;
+            """;
+        var rows = await connection.QueryAsync<LegacyProductOption>(
+            new CommandDefinition(sql, new { TaminKonandeSNs = supplierIds, ByKalaNo = byKalaNo },
+                cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
 
     public async Task<LegacyReportPage> ExecuteAsync(
         string reportName,
