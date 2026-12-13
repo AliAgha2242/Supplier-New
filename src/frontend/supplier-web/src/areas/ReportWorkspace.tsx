@@ -6,7 +6,6 @@ import { ArrowRight, ChevronDown, Download, FileText, Play, RefreshCw } from "lu
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
-import DateObject from "react-date-object";
 
 type Lookup = { id: string; title: string };
 type Product = { kalaSN: string; kalaDs: string };
@@ -373,18 +372,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       control=<label className="report-check"><input type="checkbox" checked={filters[field.key]==="true"} onChange={e=>setValue(field.key,String(e.target.checked))}/> فعال</label>;
     } else if(field.kind==="date"){
       const rawDate=filters[field.key]??"";
-      const latinDate=rawDate.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-      const dateDigits=latinDate.replace(/[^0-9]/g,"");
-      const pickerValue=dateDigits.length===8
-        ? new DateObject({
-            year:Number(dateDigits.slice(0,4)),
-            month:Number(dateDigits.slice(4,6)),
-            day:Number(dateDigits.slice(6,8)),
-            calendar:persian,
-            locale:persian_fa
-          })
-        : "";
-      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={pickerValue} onChange={date=>{
+      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={rawDate} onChange={date=>{
         if(!date)return;
         setValue(field.key,date.format("YYYY/MM/DD"));
       }} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
