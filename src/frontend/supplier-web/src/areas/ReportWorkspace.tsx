@@ -12,6 +12,20 @@ type Props = { reportName: string; onBack: () => void };
 type Field = { key: string; label: string; kind: "suppliers"|"branches"|"years"|"months"|"classes"|"products"|"date"|"text"|"radio"|"check"; options?: {value:string;label:string}[]; multiple?: boolean; drug?: boolean; byKalaNo?: boolean; placeholder?: string };
 
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
+
+const columnLabels: Record<string,string> = {
+  VahedeTejariDs:"شعبه", KalaNo:"کد کالا", KalaDs:"نام کالا",
+  TedadeForush:"تعداد فروش", TedadeForushKarton:"کارتن فروش", Forush:"مبلغ فروش",
+  TedadeMah:"تعداد فروش ماه", TedadeKartonMah:"کارتن فروش ماه", MablagheMah:"مبلغ فروش ماه",
+  Mojudi:"موجودی تعدادی", MojudiKarton:"موجودی کارتنی", MojudiRiali:"موجودی ریالی",
+  TedadeSal:"تعداد فروش سال", TedadKartonSal:"کارتن فروش سال", MablagheSal:"مبلغ فروش سال",
+  TedadekhaleseMah:"تعداد فروش خالص", ForushKhaleseMah:"مبلغ فروش خالص", RialBudget:"بودجه ریالی",
+  ShamsiDate:"تاریخ شمسی", FactorDate:"تاریخ فاکتور", ExpireDate:"تاریخ انقضا",
+  Quantity:"تعداد", Price:"نرخ", CenterName:"مرکز", VisitorName:"نام ویزیتور",
+  CustomerName:"نام مشتری", CustomerTel:"تلفن مشتری", Mojoudi:"موجودی",
+  NoeAsnafDs:"نوع صنف", TaminKonandehDs:"تأمین‌کننده", ProductName:"نام کالا"
+};
+
 const names: Record<string,string> = {
   ForooshMojoodiShoab:"فروش و موجودی شعب",
   ForooshMojoodiKala:"فروش و موجودی کالا",
@@ -179,7 +193,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     }catch(e){setRows([]);setTotal(0);setError(e instanceof Error?e.message:"خطا در اجرای گزارش");}
     finally{setBusy(false);}
   };
-  const columns=useMemo<ColDef<Record<string,unknown>>[]>(()=>rows.length?Object.keys(rows[0]).map(key=>({field:key,headerName:key,tooltipField:key,minWidth:145,flex:1,filter:true,sortable:true,resizable:true,hide:key==="IsSumRow"||key==="isSumRow"})):[],[rows]);
+  const columns=useMemo<ColDef<Record<string,unknown>>[]>(()=>rows.length?Object.keys(rows[0]).map(key=>({field:key,headerName:columnLabels[key]??key,tooltipField:key,minWidth:145,flex:1,filter:true,sortable:true,resizable:true,hide:key==="IsSumRow"||key==="isSumRow"})):[],[rows]);
 
   const displayRows=useMemo(()=>{
     if(["ForooshMojoodiShoab","ForooshMojoodiKala","ForooshMojoodiKalaShoab","ForooshMojoodiKalaShoabMahanehNew"].includes(reportName))
