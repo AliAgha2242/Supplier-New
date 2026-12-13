@@ -12,7 +12,8 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
   const [selected,setSelected]=useState<User|null>(null);
   const [selectedGroups,setSelectedGroups]=useState<number[]>([]);
   const [query,setQuery]=useState("");
-  const [tab,setTab]=useState<"users"|"groups">("users");
+  const [tab,setTab]=useState<"users"|"groups"|"reports">("users");
+  const [reports,setReports]=useState<string[]>([]);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
@@ -21,15 +22,17 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
   const load=async()=>{
     setLoading(true);setError("");
     try {
-      const [u,g]=await Promise.all([
+      const [u,g,r]=await Promise.all([
         fetch(`${API}/api/admin/users`,{credentials:"include"}),
-        fetch(`${API}/api/admin/access-groups`,{credentials:"include"})
+        fetch(`${API}/api/admin/access-groups`,{credentials:"include"}),
+        fetch(`${API}/api/reports`,{credentials:"include"})
       ]);
-      if(u.status===403||g.status===403) throw new Error("دسترسی مدیر تأیید نشد.");
-      if(!u.ok||!g.ok) throw new Error("دریافت اطلاعات مدیریت انجام نشد.");
+      if(u.status===403||g.status===403||r.status===403) throw new Error("دسترسی مدیر تأیید نشد.");
+      if(!u.ok||!g.ok||!r.ok) throw new Error("دریافت اطلاعات مدیریت انجام نشد.");
       const userRows=await u.json() as User[];
       const groupRows=await g.json() as Group[];
-      setUsers(userRows);setGroups(groupRows);
+      const reportRows=await r.json() as string[];
+      setUsers(userRows);setGroups(groupRows);setReports(reportRows);
       if(selected) {
         const current=userRows.find(x=>x.taminKonandehSN===selected.taminKonandehSN);
         if(current) setSelected(current);
@@ -67,10 +70,11 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
       <div className="area-side-label">مدیریت سیستم</div>
       <button className={tab==="users"?"area-nav active":"area-nav"} onClick={()=>setTab("users")}><Users size={18}/>کاربران و دسترسی‌ها</button>
       <button className={tab==="groups"?"area-nav active":"area-nav"} onClick={()=>setTab("groups")}><ShieldCheck size={18}/>گروه‌های دسترسی</button>
+      <button className={tab==="reports"?"area-nav active":"area-nav"} onClick={()=>setTab("reports")}><FileText size={18}/>همه گزارش‌ها</button>
       <div className="area-sidebar-foot"><span className="area-avatar">{(user.displayName||user.userName).slice(0,1)}</span><div><b>{user.displayName||user.userName}</b><small>مدیر سامانه</small></div></div>
     </aside>
     <main className="area-main">
-      <header className="area-topbar"><div><span className="area-breadcrumb">پنل مدیریت</span><h1>{tab==="users"?"کاربران و تخصیص دسترسی":"گروه‌های دسترسی"}</h1></div><div className="area-top-actions"><button className="area-icon-btn" onClick={()=>void load()} title="بروزرسانی"><RefreshCw size={17}/></button><button className="area-logout" onClick={onLogout}><LogOut size={16}/> خروج</button></div></header>
+      <header className="area-topbar"><div><span className="area-breadcrumb">پنل مدیریت</span><h1>{tab==="users"?"کاربران و تخصیص دسترسی":tab==="groups"?"گروه‌های دسترسی":"فهرست کامل گزارش‌ها"}</h1></div><div className="area-top-actions"><button className="area-icon-btn" onClick={()=>void load()} title="بروزرسانی"><RefreshCw size={17}/></button><button className="area-logout" onClick={onLogout}><LogOut size={16}/> خروج</button></div></header>
       <section className="area-content">
         {error&&<div className="area-alert error">{error}</div>}{notice&&<div className="area-alert success">{notice}</div>}
         {tab==="users"&&<>
@@ -81,6 +85,10 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
               {filtered.map(item=>{const assigned=groups.filter(g=>g.userIds.includes(item.taminKonandehSN));return <tr key={item.taminKonandehLoginSN}><td><b>{item.taminKonandehDs||item.taminKonandehNo||"—"}</b><small>کد: {item.taminKonandehSN}</small></td><td dir="ltr">{item.userName}</td><td>{assigned.length?assigned.map(x=>x.groupAccessTaminKonandehDS).filter(Boolean).join("، "):"بدون گروه"}</td><td><span className={item.userStatus?"area-status on":"area-status off"}>{item.userStatus?"فعال":"غیرفعال"}</span></td><td><button className="area-small-btn" onClick={()=>openAssignments(item)}><KeyRound size={15}/>تخصیص دسترسی</button></td></tr>;})}
             </tbody></table>{!filtered.length&&<div className="area-empty">کاربری پیدا نشد.</div>}</div>}
           </div>
+        </>}
+        {tab==="reports"&&<>
+          <div className="area-intro"><div><span>دسترسی کامل مدیر</span><h2>تمام گزارش‌های سامانه</h2><p>حساب مدیر بدون وابستگی به عضویت در گروه‌های دسترسی، به همه گزارش‌های تعریف‌شده دسترسی دارد.</p></div><strong>{reports.length} گزارش</strong></div>
+          <div className="area-panel"><div className="area-table-wrap"><table className="area-table"><thead><tr><th>نام گزارش</th><th>شناسه فنی</th><th>وضعیت API</th></tr></thead><tbody>{reports.map(name=><tr key={name}><td><b>{name}</b></td><td dir="ltr">{name}</td><td><span className="area-status on">دسترسی مدیر فعال</span></td></tr>)}</tbody></table>{reports.length===0&&<div className="area-empty">گزارشی در جدول دسترسی گزارش‌ها پیدا نشد.</div>}</div></div>
         </>}
         {tab==="groups"&&<><div className="area-intro"><div><span>ساختار دسترسی</span><h2>گروه‌های دسترسی</h2><p>هر گروه مجموعه‌ای از گزارش‌ها و تأمین‌کنندگان عضو را در خود نگه می‌دارد.</p></div><strong>{groups.length} گروه</strong></div><div className="area-group-grid">{groups.map(g=><article className="area-panel area-group" key={g.groupAccessTaminKonandehSN}><div className="area-group-title"><ShieldCheck size={20}/><div><b>{g.groupAccessTaminKonandehDS||"گروه بدون عنوان"}</b><small>کد گروه: {g.groupAccessTaminKonandehNO||g.groupAccessTaminKonandehSN}</small></div></div><div className="area-group-stats"><span><Users size={15}/>{g.userIds.length} تأمین‌کننده</span><span><FileText size={15}/>{g.reports.length} گزارش</span></div><div className="area-chip-list">{g.reports.map(r=><span key={r}>{r}</span>)}</div></article>)}</div></>}
       </section>
