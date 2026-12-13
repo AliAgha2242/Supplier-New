@@ -344,3 +344,32 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
   .report-result-title{min-height:36px}
   .report-result-title h2{font-size:18px}
 }
+
+
+/* Reports use a stable typography independent from the portal's appearance settings. */
+.report-tab-page{
+  zoom:1!important;
+  --font-scale:1!important;
+  --app-font-family:"Vazirmatn",Tahoma,sans-serif!important;
+  font-family:"Vazirmatn",Tahoma,sans-serif!important;
+}
+.report-workspace{
+  zoom:1!important;
+  --font-scale:1!important;
+  --app-font-family:"Vazirmatn",Tahoma,sans-serif!important;
+  font-family:"Vazirmatn",Tahoma,sans-serif!important;
+  font-size:14px;
+}
+.report-workspace *,
+.report-workspace .ag-root-wrapper,
+.report-workspace .ag-root-wrapper *,
+.report-workspace .ag-paging-panel{
+  font-family:"Vazirmatn",Tahoma,sans-serif!important;
+}
+
+/* Categorized report directory */
+.portal-report-group{margin:0 0 24px}
+.portal-report-group>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:0 2px}
+.portal-report-group>header h3{margin:0;color:var(--text,#20243a);font-size:16px;font-weight:800}
+.portal-report-group>header span{color:var(--muted,#8992a4);font-size:12px}
+.portal-report-group .portal-report-grid{margin:0}

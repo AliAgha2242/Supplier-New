@@ -14,21 +14,21 @@ type Props = { reportName: string; onBack: () => void };
 type Field = { key: string; label: string; kind: "suppliers"|"branches"|"years"|"months"|"classes"|"products"|"date"|"text"|"radio"|"check"; options?: {value:string;label:string}[]; multiple?: boolean; drug?: boolean; byKalaNo?: boolean; placeholder?: string };
 
 
-function SearchableMultiSelect({options,value,onChange,placeholder,disabled=false}:{options:Lookup[];value:string[];onChange:(value:string[])=>void;placeholder:string;disabled?:boolean}) {
-  const [open,setOpen]=useState(false);
+function SearchableMultiSelect({fieldKey,activeKey,setActiveKey,options,value,onChange,placeholder,disabled=false}:{fieldKey:string;activeKey:string|null;setActiveKey:(key:string|null)=>void;options:Lookup[];value:string[];onChange:(value:string[])=>void;placeholder:string;disabled?:boolean}) {
   const [search,setSearch]=useState("");
+  const open=activeKey===fieldKey;
   const filtered=options.filter(option=>option.title.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const selectedTitles=options.filter(option=>value.includes(option.id)).map(option=>option.title);
   const toggle=(id:string)=>onChange(value.includes(id)?value.filter(item=>item!==id):[...value,id]);
   return <div className="report-multi-select">
-    <button type="button" className="report-multi-trigger" disabled={disabled} onClick={()=>setOpen(current=>!current)}>
+    <button type="button" className="report-multi-trigger" disabled={disabled} aria-expanded={open} onClick={()=>setActiveKey(open?null:fieldKey)}>
       <span>{value.length?selectedTitles.slice(0,2).join("، ")+(value.length>2? ` و ${value.length-2} مورد دیگر`:""):placeholder}</span><ChevronDown size={15}/>
     </button>
     {open&&<div className="report-multi-panel">
       <input value={search} onChange={event=>setSearch(event.target.value)} placeholder="جستجو در فهرست..."/>
       <div className="report-multi-tools"><button type="button" onClick={()=>onChange(Array.from(new Set([...value,...filtered.map(option=>option.id)])))}>انتخاب موارد نمایش‌داده‌شده</button><button type="button" onClick={()=>onChange([])}>پاک‌کردن</button></div>
       <div className="report-multi-options">{filtered.map(option=><div className="report-multi-option" key={option.id}><input type="checkbox" checked={value.includes(option.id)} onChange={()=>toggle(option.id)}/><span>{option.title}</span></div>)}{filtered.length===0&&<small>{options.length===0?"فهرستی برای انتخاب دریافت نشد.":"موردی پیدا نشد."}</small>}</div>
-      <button type="button" className="report-multi-done" onClick={()=>setOpen(false)}>تأیید انتخاب‌ها ({value.length})</button>
+      <button type="button" className="report-multi-done" onClick={()=>setActiveKey(null)}>تأیید انتخاب‌ها ({value.length})</button>
     </div>}
   </div>;
 }
@@ -155,6 +155,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const [lookups,setLookups]=useState<Record<string,Lookup[]>>({});
   const [productOptions,setProductOptions]=useState<Product[]>([]);
   const [filters,setFilters]=useState<Record<string,string>>(()=>{const params=new URLSearchParams(window.location.search);return Object.fromEntries(Array.from(params.entries()).filter(([key])=>!["name","run"].includes(key)));});
+  const [activeMultiSelect,setActiveMultiSelect]=useState<string|null>(null);
   const [rows,setRows]=useState<Record<string,unknown>[]>([]);
   const [total,setTotal]=useState(0);
   const [pageSize,setPageSize]=useState(reportName==="ForooshMojoodiShoab"?30:reportName==="ForooshTaminkonandehgan"?15:10);
@@ -363,7 +364,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     finally{setExporting(false);}
   };
 
-  const multiSelect=(field:Field,options:Lookup[])=>{const isLoading=field.kind==="products"?productLoading:loadingLookups;const placeholder=options.length?field.label+" را انتخاب کنید":isLoading?"در حال دریافت فهرست...":field.kind==="products"&&!filters.taminKonandehSNs?"ابتدا تأمین‌کننده را انتخاب کنید":"فهرستی برای انتخاب وجود ندارد";return field.multiple===false?<select disabled={!options.length} value={(filters[field.key]??"").split(",")[0]??""} onChange={e=>setValue(field.key,e.target.value)}><option value="">{placeholder}</option>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select>:<SearchableMultiSelect disabled={!options.length} options={options} value={(filters[field.key]??"").split(",").filter(Boolean)} onChange={values=>setValue(field.key,values.join(","))} placeholder={placeholder}/>;};
+  const multiSelect=(field:Field,options:Lookup[])=>{const isLoading=field.kind==="products"?productLoading:loadingLookups;const placeholder=options.length?field.label+" را انتخاب کنید":isLoading?"در حال دریافت فهرست...":field.kind==="products"&&!filters.taminKonandehSNs?"ابتدا تأمین‌کننده را انتخاب کنید":"فهرستی برای انتخاب وجود ندارد";return field.multiple===false?<select disabled={!options.length} value={(filters[field.key]??"").split(",")[0]??""} onChange={e=>setValue(field.key,e.target.value)}><option value="">{placeholder}</option>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select>:<SearchableMultiSelect fieldKey={field.key} activeKey={activeMultiSelect} setActiveKey={setActiveMultiSelect} disabled={!options.length} options={options} value={(filters[field.key]??"").split(",").filter(Boolean)} onChange={values=>setValue(field.key,values.join(","))} placeholder={placeholder}/>;};
   const renderField=(field:Field)=>{
     let control;
     if(field.kind==="suppliers"||field.kind==="branches"||field.kind==="years"||field.kind==="months"||field.kind==="classes"){
