@@ -13,20 +13,20 @@ type Props = { reportName: string; onBack: () => void };
 type Field = { key: string; label: string; kind: "suppliers"|"branches"|"years"|"months"|"classes"|"products"|"date"|"text"|"radio"|"check"; options?: {value:string;label:string}[]; multiple?: boolean; drug?: boolean; byKalaNo?: boolean; placeholder?: string };
 
 
-function SearchableMultiSelect({options,value,onChange,placeholder}:{options:Lookup[];value:string[];onChange:(value:string[])=>void;placeholder:string}) {
+function SearchableMultiSelect({options,value,onChange,placeholder,disabled=false}:{options:Lookup[];value:string[];onChange:(value:string[])=>void;placeholder:string;disabled?:boolean}) {
   const [open,setOpen]=useState(false);
   const [search,setSearch]=useState("");
   const filtered=options.filter(option=>option.title.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const selectedTitles=options.filter(option=>value.includes(option.id)).map(option=>option.title);
   const toggle=(id:string)=>onChange(value.includes(id)?value.filter(item=>item!==id):[...value,id]);
   return <div className="report-multi-select">
-    <button type="button" className="report-multi-trigger" onClick={()=>setOpen(current=>!current)}>
+    <button type="button" className="report-multi-trigger" disabled={disabled} onClick={()=>setOpen(current=>!current)}>
       <span>{value.length?selectedTitles.slice(0,2).join("، ")+(value.length>2? ` و ${value.length-2} مورد دیگر`:""):placeholder}</span><ChevronDown size={15}/>
     </button>
     {open&&<div className="report-multi-panel">
       <input value={search} onChange={event=>setSearch(event.target.value)} placeholder="جستجو در فهرست..."/>
       <div className="report-multi-tools"><button type="button" onClick={()=>onChange(Array.from(new Set([...value,...filtered.map(option=>option.id)])))}>انتخاب موارد نمایش‌داده‌شده</button><button type="button" onClick={()=>onChange([])}>پاک‌کردن</button></div>
-      <div className="report-multi-options">{filtered.map(option=><label key={option.id}><input type="checkbox" checked={value.includes(option.id)} onChange={()=>toggle(option.id)}/><span>{option.title}</span></label>)}{filtered.length===0&&<small>موردی پیدا نشد.</small>}</div>
+      <div className="report-multi-options">{filtered.map(option=><div className="report-multi-option" key={option.id}><input type="checkbox" checked={value.includes(option.id)} onChange={()=>toggle(option.id)}/><span>{option.title}</span></div>)}{filtered.length===0&&<small>{options.length===0?"فهرستی برای انتخاب دریافت نشد.":"موردی پیدا نشد."}</small>}</div>
       <button type="button" className="report-multi-done" onClick={()=>setOpen(false)}>تأیید انتخاب‌ها ({value.length})</button>
     </div>}
   </div>;
@@ -153,7 +153,7 @@ const reportFields: Record<string,Field[]> = {
 export default function ReportWorkspace({reportName,onBack}:Props) {
   const [lookups,setLookups]=useState<Record<string,Lookup[]>>({});
   const [productOptions,setProductOptions]=useState<Product[]>([]);
-  const [filters,setFilters]=useState<Record<string,string>>({});
+  const [filters,setFilters]=useState<Record<string,string>>(()=>{const params=new URLSearchParams(window.location.search);return Object.fromEntries(Array.from(params.entries()).filter(([key])=>!["name","run"].includes(key)));});
   const [rows,setRows]=useState<Record<string,unknown>[]>([]);
   const [total,setTotal]=useState(0);
   const [pageSize,setPageSize]=useState(reportName==="ForooshMojoodiShoab"?30:reportName==="ForooshTaminkonandehgan"?15:10);
@@ -161,6 +161,10 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const [busy,setBusy]=useState(false);
   const [exporting,setExporting]=useState(false);
   const [loadingLookups,setLoadingLookups]=useState(true);
+  const [productLoading,setProductLoading]=useState(false);
+  const [lookupErrors,setLookupErrors]=useState<string[]>([]);
+  const resultTab=new URLSearchParams(window.location.search).get("run")==="1";
+  const autoRunStarted=useRef(false);
   const [error,setError]=useState("");
   const gridRef=useRef<AgGridReact<Record<string,unknown>>>(null);
   const gridApi=useRef<GridApi<Record<string,unknown>>|null>(null);
@@ -181,8 +185,11 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
         if(needed.has("years"))get("years","/api/reports/lookups/years");
         if(needed.has("months"))get("months","/api/reports/lookups/months");
         if(needed.has("classes"))get("classes","/api/reports/lookups/customer-types");
-        const values=await Promise.all(jobs);
-        if(active)setLookups(Object.fromEntries(values));
+        const settled=await Promise.allSettled(jobs);
+        const values:[string,Lookup[]][]=[];
+        const failures:string[]=[];
+        for(const item of settled){if(item.status==="fulfilled")values.push(item.value);else failures.push(item.reason instanceof Error?item.reason.message:"خطا در دریافت یکی از فهرست‌ها");}
+        if(active){setLookups(Object.fromEntries(values));setLookupErrors(failures);}
       } catch(e){if(active)setError(e instanceof Error?e.message:"خطا در دریافت فهرست‌های گزارش");}
       finally{if(active)setLoadingLookups(false);}
     };
@@ -197,8 +204,8 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       const productField=fields.find(f=>f.kind==="products");
       if(!productField){setProductOptions([]);return;}
       setProductOptions([]);
-      setFilters(old=>({...old,[productField.key]:""}));
-      if(!supplierIds)return;
+      if(!supplierIds){setProductLoading(false);return;}
+      setProductLoading(true);
       try{
         const byKalaNo=fields.some(f=>f.kind==="products"&&f.byKalaNo);
         const q=new URLSearchParams({taminKonandehSNs:supplierIds,byKalaNO:String(byKalaNo)});
@@ -207,6 +214,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
         const data=await r.json() as Product[];
         if(active)setProductOptions(data);
       }catch(e){if(active)setError(e instanceof Error?e.message:"خطا در دریافت کالاها");}
+      finally{if(active)setProductLoading(false);}
     };
     void loadProducts();
     return ()=>{active=false;};
@@ -253,6 +261,13 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const run=async()=>{
     const validationError=validateFilters();
     if(validationError){setError(validationError);return;}
+    if(!resultTab){
+      const query=new URLSearchParams({name:reportName,run:"1"});
+      Object.entries(filters).forEach(([key,value])=>{if(value.trim())query.set(key,value.trim());});
+      fields.filter(field=>field.kind==="radio"&&!filters[field.key]).forEach(field=>{if(field.options?.[0])query.set(field.key,field.options[0].value);});
+      window.open(`${window.location.origin}/portal/report?${query.toString()}`,"_blank","noopener,noreferrer");
+      return;
+    }
     setBusy(true);setError("");
     try{
       const query=new URLSearchParams({page:"1",pageSize:"-1"});
@@ -268,6 +283,8 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     }catch(e){setRows([]);setTotal(0);setError(e instanceof Error?e.message:"خطا در اجرای گزارش");}
     finally{setBusy(false);}
   };
+  useEffect(()=>{if(resultTab&&!loadingLookups&&!productLoading&&!autoRunStarted.current){autoRunStarted.current=true;void run();}},[resultTab,loadingLookups,productLoading]);
+
   const flatColumns=useMemo<ColDef<Record<string,unknown>>[]>(()=>rows.length?Object.keys(rows[0]).map(key=>({field:key,headerName:columnLabels[key]??key,tooltipField:key,minWidth:145,flex:1,filter:true,sortable:true,resizable:true,hide:key==="IsSumRow"||key==="isSumRow"})):[],[rows]);
   const columns=useMemo<(ColDef<Record<string,unknown>>|ColGroupDef<Record<string,unknown>>)[]>(()=>{
     const available=new Map(flatColumns.map(column=>[String(column.field),column]));
@@ -340,7 +357,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     finally{setExporting(false);}
   };
 
-  const multiSelect=(field:Field,options:Lookup[])=>field.multiple===false?<select value={(filters[field.key]??"").split(",")[0]??""} onChange={e=>setValue(field.key,e.target.value)}>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select>:<SearchableMultiSelect options={options} value={(filters[field.key]??"").split(",").filter(Boolean)} onChange={values=>setValue(field.key,values.join(","))} placeholder={field.label+" را انتخاب کنید"}/>;
+  const multiSelect=(field:Field,options:Lookup[])=>{const isLoading=field.kind==="products"?productLoading:loadingLookups;const placeholder=options.length?field.label+" را انتخاب کنید":isLoading?"در حال دریافت فهرست...":field.kind==="products"&&!filters.taminKonandehSNs?"ابتدا تأمین‌کننده را انتخاب کنید":"فهرستی برای انتخاب وجود ندارد";return field.multiple===false?<select disabled={!options.length} value={(filters[field.key]??"").split(",")[0]??""} onChange={e=>setValue(field.key,e.target.value)}><option value="">{placeholder}</option>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select>:<SearchableMultiSelect disabled={!options.length} options={options} value={(filters[field.key]??"").split(",").filter(Boolean)} onChange={values=>setValue(field.key,values.join(","))} placeholder={placeholder}/>;};
   const renderField=(field:Field)=>{
     let control;
     if(field.kind==="suppliers"||field.kind==="branches"||field.kind==="years"||field.kind==="months"||field.kind==="classes"){
@@ -357,7 +374,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     } else {
       control=<input type="text" value={filters[field.key]??""} placeholder={field.placeholder??"مقدار را وارد کنید"} onChange={e=>setValue(field.key,e.target.value)}/>;
     }
-    return <label className="report-filter-field" key={field.key}><span>{field.label}</span>{control}</label>;
+    return <div className="report-filter-field" key={field.key}><span>{field.label}</span>{control}</div>;
   };
 
   return <section className="report-workspace" dir="rtl">
@@ -369,14 +386,16 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     <section className="area-panel report-filter-panel">
       <div className="report-section-heading"><b>پارامترها و فیلترهای گزارش</b><span>فیلترها مطابق فرم گزارش در سامانه قبلی</span></div>
       {loadingLookups?<div className="area-loading">در حال دریافت فهرست‌های انتخابی...</div>:fields.length===0?<div className="area-empty">این گزارش پارامتر ورودی ندارد.</div>:<div className="report-filter-grid">{fields.map(renderField)}</div>}
-      <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups} onClick={()=>void run()}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش"}</button><span>برای اجرای مجدد، فیلترها را تغییر دهید و اجرا را بزنید.</span></div>
+      {lookupErrors.length>0&&<div className="area-alert error">برخی فهرست‌های انتخابی بارگذاری نشدند: {lookupErrors.join(" ")}</div>}
+      {productLoading&&<div className="area-loading">در حال دریافت فهرست کالاها...</div>}
+      <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups||productLoading} onClick={()=>void run()}><Play size={16}/>{busy?"در حال اجرا...":resultTab?"اجرای مجدد گزارش":"اجرای گزارش در تب جدید"}</button><span>{resultTab?"پارامترهای انتخاب‌شده برای این اجرا استفاده شده‌اند.":"پارامترها را همین‌جا تنظیم کنید؛ نتیجه در تب جدید باز می‌شود."}</span></div>
     </section>
-    <section className="area-panel report-results">
+    {resultTab&&<section className="area-panel report-results">
       <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>گروه‌بندی <select value={groupBy} onChange={e=>setGroupBy(e.target.value)}><option value="">بدون گروه‌بندی</option>{flatColumns.filter(col=>!col.hide).map(col=><option key={String(col.field)} value={String(col.field)}>{col.headerName}</option>)}</select></label><label>تعداد در صفحه <select value={pageSize} onChange={e=>setPageSize(Number(e.target.value))}><option value={5}>۵</option><option value={10}>۱۰</option><option value={15}>۱۵</option><option value={20}>۲۰</option><option value={30}>۳۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={exporting||busy} onClick={()=>void exportExcel()}><Download size={15}/>{exporting?"در حال آماده‌سازی...":"خروجی Excel"}</button><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> خروجی CSV</button></div></div>
       {error&&<div className="area-alert error">{error}</div>}
       {busy&&<div className="area-loading">در حال دریافت اطلاعات گزارش...</div>}
       {rows.length>0&&<>{groupBy?<div className="report-grouped-results">{groupedRows.map(([value,items])=><details key={value} open><summary>{value} <span>{items.length.toLocaleString("fa-IR")} ردیف</span></summary><div className="area-table-wrap"><table className="area-table"><thead><tr>{flatColumns.filter(col=>!col.hide).map(col=><th key={String(col.field)}>{col.headerName}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={index}>{flatColumns.filter(col=>!col.hide).map(col=><td key={String(col.field)}>{String(row[String(col.field)]??"")}</td>)}</tr>)}</tbody></table></div></details>)}</div>:<div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={displayRows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} pagination={pageSize!==-1} paginationPageSize={pageSize===-1?Math.max(rows.length,1):pageSize} paginationPageSizeSelector={false} getRowClass={event=>event.data?.IsSumRow===true||event.data?.isSumRow===true?"report-sum-row":undefined} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div>}<div className="report-grid-count">{total.toLocaleString("fa-IR")} ردیف در نتیجه گزارش</div></>}
       {!busy&&rows.length===0&&!error&&<div className="area-empty">پس از انتخاب پارامترها، گزارش را اجرا کنید.</div>}
-    </section>
+    </section>}
   </section>;
 }
