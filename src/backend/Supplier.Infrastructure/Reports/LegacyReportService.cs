@@ -27,6 +27,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
             ["ForooshPakhshKala"] = "SP_ForooshPakhshKala",
             ["TaminMojoodiWebService"] = "SP_TaminMojoodiWebService",
             ["TaminForooshWebService"] = "SP_ForooshForTaminKonandeh_WS",
+            ["ForooshWebService"] = "SP_ForooshForTaminKonandeh_WS",
             ["TaghirNerkhWebService"] = "SP_TaghirNerkhWebService",
             ["ForooshkhalesMojoodi"] = "_rpSpG_GetForooshMojoodi_ForWS",
             ["AmalkardeKalaeeyMoshtariyan"] = "GetAmalkardeKalaeeyMoshtariyan_New"
@@ -163,11 +164,12 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("Tarikh", tarikh);
                 break;
             case "TaminForooshWebService":
+            case "ForooshWebService":
                 parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("VahedeTejariSN", businessUnitIds);
                 parameters.Add("AzTarikh", startDate);
                 parameters.Add("TaTarikh", endDate);
-                parameters.Add("withoutMoshtariInfo", showWithCustomersInfo ?? false);
+                parameters.Add("withoutMoshtariInfo", string.Equals(reportName, "ForooshWebService", StringComparison.OrdinalIgnoreCase) || (showWithCustomersInfo ?? false));
                 break;
             case "TaghirNerkhWebService":
                 parameters.Add("TaminKonandehSN", supplierIds);
