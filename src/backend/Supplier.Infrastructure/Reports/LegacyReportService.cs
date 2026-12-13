@@ -206,7 +206,8 @@ public sealed class LegacyReportService(IConfiguration configuration)
         var allRows = result.Select(row =>
             (IDictionary<string, object?>)(IDictionary<string, object>)row).ToList();
         var total = allRows.Count;
-        var rows = allRows.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
+        var offset = pageSize == int.MaxValue ? 0 : (page - 1) * pageSize;
+        var rows = allRows.Skip(offset).Take(pageSize).ToArray();
         return new LegacyReportPage(rows, total, page, pageSize);
     }
 
