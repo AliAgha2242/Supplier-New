@@ -101,6 +101,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const gridApi=useRef<GridApi<Record<string,unknown>>|null>(null);
   const fields=reportFields[reportName] ?? [];
   const title=names[reportName]??reportName;
+  const setValue=(key:string,value:string)=>setFilters(old=>({...old,[key]:value}));
 
   useEffect(()=>{
     let active=true;
@@ -128,8 +129,11 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     let active=true;
     const loadProducts=async()=>{
       const supplierIds=filters.taminKonandehSNs??"";
-      if(!fields.some(f=>f.kind==="products")){setProductOptions([]);return;}
-      if(!supplierIds){setProductOptions([]);setFilters(old=>({...old,kalaSNs:""}));return;}
+      const productField=fields.find(f=>f.kind==="products");
+      if(!productField){setProductOptions([]);return;}
+      setProductOptions([]);
+      setFilters(old=>({...old,[productField.key]:""}));
+      if(!supplierIds)return;
       try{
         const byKalaNo=fields.some(f=>f.kind==="products"&&f.byKalaNo);
         const q=new URLSearchParams({taminKonandehSNs:supplierIds,byKalaNO:String(byKalaNo)});
@@ -160,7 +164,6 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     if(fields.some(f=>f.key==="tarikh")&&!filters.tarikh)setValue("tarikh",jalali(new Date(Date.now()-30*86400000)));
   },[lookups,reportName]);
 
-  const setValue=(key:string,value:string)=>setFilters(old=>({...old,[key]:value}));
   const run=async()=>{
     setBusy(true);setError("");
     try{
