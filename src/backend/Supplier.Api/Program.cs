@@ -135,6 +135,23 @@ reports.MapGet("/", async (ClaimsPrincipal principal, LegacyDirectoryService dir
     return Results.Ok(names);
 });
 
+reports.MapGet("/lookups/products", async (
+    HttpContext context, ClaimsPrincipal principal, LegacyReportService reportService,
+    CancellationToken cancellationToken) =>
+{
+    var isAdmin = bool.TryParse(principal.FindFirstValue("IsAdmin"), out var adminFlag) && adminFlag;
+    if (!decimal.TryParse(principal.FindFirstValue("TaminKonandehSN"),
+        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var supplierId))
+        return Results.Forbid();
+
+    var query = context.Request.Query;
+    var products = await reportService.GetProductsAsync(
+        supplierId, isAdmin, query["taminKonandehSNs"].ToString(),
+        bool.TryParse(query["byKalaNO"], out var byKalaNo) && byKalaNo,
+        cancellationToken);
+    return Results.Ok(products);
+});
+
 reports.MapGet("/{reportName}/data", async (
     string reportName, HttpContext context, ClaimsPrincipal principal,
     LegacyDirectoryService directory, LegacyReportService reportService,
