@@ -143,7 +143,7 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
         await using var connection = new SqlConnection(ConnectionString);
         var procedure = isDrug ? "GetTaminKonandeh_Daroo" : "GetTaminKonandeh";
         var rows = await connection.QueryAsync<LegacySupplierLookup>(
-            new CommandDefinition(procedure, new { TaminKonandehSN = isAdmin ? (decimal?)null : supplierId },
+            new CommandDefinition(procedure, new { TaminKonandehSN = (decimal?)supplierId },
                 commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
         return rows.Select(row => new LegacyLookupOption(
             row.TaminKonandehSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
