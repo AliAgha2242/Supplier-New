@@ -111,11 +111,13 @@ public sealed class LegacyReportService(IConfiguration configuration)
         tarikh = NormalizePersianDate(tarikh, PersianDate(DateTime.Today.AddDays(-30)));
 
         var selectedBusinessUnits = string.IsNullOrWhiteSpace(businessUnitIds) ? null : businessUnitIds;
+        var selectedProducts = string.IsNullOrWhiteSpace(productIds) ? null : productIds;
+        var selectedKalaNumbers = string.IsNullOrWhiteSpace(kalaNOs) ? null : kalaNOs;
         var parameters = new DynamicParameters();
         switch (reportName)
         {
             case "RavandForooshNew":
-                parameters.Add("KalaSN", productIds);
+                parameters.Add("KalaSN", selectedProducts);
                 parameters.Add("VahedeTejariSN", selectedBusinessUnits);
                 parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("FromDate", startDate);
@@ -150,13 +152,13 @@ public sealed class LegacyReportService(IConfiguration configuration)
             case "ForooshMojodi_Codegeneric":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("VahedeTejariSN", businessUnitIds);
-                parameters.Add("KalaLatinDS", productIds);
+                parameters.Add("KalaLatinDS", selectedProducts);
                 parameters.Add("Type", typeShobe ?? 0);
                 parameters.Add("ShowType", typeMojoodi ?? 0);
                 break;
             case "VazyateEnghezayeKala":
                 parameters.Add("TaminKonandehSNs", supplierIds);
-                parameters.Add("KalaSNs", productIds);
+                parameters.Add("KalaSNs", selectedProducts);
                 parameters.Add("VahedeTejariSNs", selectedBusinessUnits);
                 break;
             case "ForooshPakhshKala":
@@ -197,7 +199,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("Mah", months);
                 parameters.Add("NoeAsnafSN", noeAsnafSNs);
                 parameters.Add("vahedeTejari", selectedBusinessUnits);
-                parameters.Add("KalaNO", kalaNOs);
+                parameters.Add("KalaNO", selectedKalaNumbers);
                 break;
         }
 
