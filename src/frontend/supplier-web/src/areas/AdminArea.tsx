@@ -16,7 +16,7 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
   const [tab,setTab]=useState<"users"|"groups"|"reports">("users");
   const [reports,setReports]=useState<string[]>([]);
   const [selectedReport,setSelectedReport]=useState("");
-  const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>window.innerWidth<=650);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
