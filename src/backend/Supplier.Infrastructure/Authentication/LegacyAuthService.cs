@@ -11,7 +11,8 @@ public sealed record LegacyUser(
     string TaminKonandehDs,
     string UserName,
     bool? IsAdmin,
-    bool UserStatus);
+    bool UserStatus,
+    decimal? VahedeTejariSN);
 
 public sealed class LegacyAuthService(IConfiguration configuration)
 {
@@ -21,7 +22,8 @@ public sealed class LegacyAuthService(IConfiguration configuration)
                TaminKonandehSN,
                UserName,
                FlagAdmin AS IsAdmin,
-               UserStatus
+               UserStatus,
+               VahedeTejariSN
         FROM dbo.Vw_wrpTaminKonandehLogin
         WHERE UserName = @UserName AND Password = @Password;
         """;
