@@ -145,7 +145,7 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
         var rows = await connection.QueryAsync<LegacySupplierLookup>(
             new CommandDefinition(procedure, new { TaminKonandehSN = (decimal?)supplierId },
                 commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-        return rows.Select(row => new LegacyLookupOption(
+        return rows.OrderBy(row => row.TaminKonandehSN).Select(row => new LegacyLookupOption(
             row.TaminKonandehSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
             row.TaminKonandehDs ?? "")).ToArray();
     }
