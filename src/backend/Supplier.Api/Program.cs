@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Supplier.Infrastructure;
 using Supplier.Infrastructure.Authentication;
 using Supplier.Infrastructure.Directory;
+using Supplier.Infrastructure.Reports;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
@@ -12,6 +13,7 @@ builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<LegacyAuthService>();
 builder.Services.AddScoped<LegacyDirectoryService>();
+builder.Services.AddScoped<LegacyReportService>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -131,6 +133,50 @@ reports.MapGet("/", async (ClaimsPrincipal principal, LegacyDirectoryService dir
 
     var names = await directory.GetAccessibleReportsAsync(taminKonandehSN, cancellationToken);
     return Results.Ok(names);
+});
+
+reports.MapGet("/{reportName}/data", async (
+    string reportName, HttpContext context, ClaimsPrincipal principal,
+    LegacyDirectoryService directory, LegacyReportService reportService,
+    CancellationToken cancellationToken) =>
+{
+    var isAdmin = bool.TryParse(principal.FindFirstValue("IsAdmin"), out var adminFlag) && adminFlag;
+    if (!isAdmin)
+    {
+        if (!decimal.TryParse(principal.FindFirstValue("TaminKonandehSN"),
+            System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var currentSupplier))
+            return Results.Forbid();
+        var allowed = await directory.GetAccessibleReportsAsync(currentSupplier, cancellationToken);
+        if (!allowed.Contains(reportName, StringComparer.OrdinalIgnoreCase))
+            return Results.Forbid();
+    }
+
+    if (!decimal.TryParse(principal.FindFirstValue("TaminKonandehSN"),
+        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var supplierId) ||
+        !decimal.TryParse(principal.FindFirstValue("TaminKonandehLoginSN"),
+        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var loginId))
+        return Results.Forbid();
+
+    if (!LegacyReportService.Supports(reportName))
+        return Results.Problem("اجرای این گزارش هنوز به API جدید منتقل نشده است.", statusCode: StatusCodes.Status501NotImplemented);
+
+    var query = context.Request.Query;
+    var page = int.TryParse(query["page"], out var requestedPage) ? Math.Max(1, requestedPage) : 1;
+    var pageSize = int.TryParse(query["pageSize"], out var requestedSize) ? Math.Clamp(requestedSize, 1, 500) : 100;
+    try
+    {
+        var result = await reportService.ExecuteAsync(
+            reportName, supplierId, loginId, isAdmin,
+            query["taminKonandehSNs"].ToString(), query["kalaSNs"].ToString(),
+            query["vahedeTejariSNs"].ToString(), query["sals"].ToString(),
+            query["mahs"].ToString(), int.TryParse(query["type"], out var reportType) ? reportType : null,
+            page, pageSize, cancellationToken);
+        return Results.Ok(result);
+    }
+    catch (UnauthorizedAccessException ex)
+    {
+        return Results.Problem(ex.Message, statusCode: StatusCodes.Status403Forbidden);
+    }
 });
 
 var admin = app.MapGroup("/api/admin").WithTags("System Management")
