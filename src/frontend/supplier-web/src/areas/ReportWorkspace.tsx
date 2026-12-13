@@ -215,7 +215,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   useEffect(()=>{
     const supplierOptions=lookups.suppliers??[];
     if(supplierOptions.length&&!filters.taminKonandehSNs&&reportName!=="ForooshMojoodiShoab"&&fields.some(f=>f.kind==="suppliers")){
-      setValue("taminKonandehSNs",supplierOptions[0].id);
+      setValue("taminKonandehSNs",(reportName==="ForooshMojodi_Codegeneric"?supplierOptions.find(option=>Number(option.id)!==0):supplierOptions[0])?.id??supplierOptions[0].id);
     }
     const persianYear=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric"}).format(new Date());
     const persianMonth=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{month:"numeric"}).format(new Date());
