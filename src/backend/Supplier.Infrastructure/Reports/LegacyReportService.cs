@@ -184,7 +184,8 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("TaTarikh", endDate);
                 break;
             case "ForooshkhalesMojoodi":
-                parameters.Add("TaminkonandehSn", decimal.TryParse(supplierIds.Split(',')[0], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var selectedSupplier) ? selectedSupplier : supplierId);
+                var firstSupplierId = supplierIds?.Split(',')[0] ?? string.Empty;
+                parameters.Add("TaminkonandehSn", decimal.TryParse(firstSupplierId, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var selectedSupplier) ? selectedSupplier : supplierId);
                 parameters.Add("Aztarikh", startDate);
                 parameters.Add("Tatarikh", endDate);
                 break;
@@ -236,7 +237,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         return PersianDate(firstDay);
     }
 
-    private static async Task<string> ResolveSupplierScopeAsync(
+    private static async Task<string?> ResolveSupplierScopeAsync(
         SqlConnection connection,
         decimal supplierId,
         bool isAdmin,
@@ -244,7 +245,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         CancellationToken cancellationToken)
     {
         if (isAdmin)
-            return string.IsNullOrWhiteSpace(requestedSupplierIds) ? string.Empty : requestedSupplierIds;
+            return string.IsNullOrWhiteSpace(requestedSupplierIds) ? null : requestedSupplierIds;
 
         var permitted = (await connection.QueryAsync<decimal>(
             new CommandDefinition("GetTaminKonandeh",
