@@ -203,13 +203,16 @@ reports.MapGet("/{reportName}/data", async (
     if (!LegacyReportService.Supports(reportName))
         return Results.Problem("اجرای این گزارش هنوز به API جدید منتقل نشده است.", statusCode: StatusCodes.Status501NotImplemented);
 
+    var defaultBusinessUnit = decimal.TryParse(principal.FindFirstValue("VahedeTejariSN"),
+        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var defaultBranch)
+        ? defaultBranch : (decimal?)null;
     var query = context.Request.Query;
     var page = int.TryParse(query["page"], out var requestedPage) ? Math.Max(1, requestedPage) : 1;
     var pageSize = int.TryParse(query["pageSize"], out var requestedSize) ? Math.Clamp(requestedSize, 1, 500) : 100;
     try
     {
         var result = await reportService.ExecuteAsync(
-            reportName, supplierId, loginId, isAdmin,
+            reportName, supplierId, loginId, defaultBusinessUnit, isAdmin,
             query["taminKonandehSNs"].ToString(), query["kalaSNs"].ToString(),
             query["vahedeTejariSNs"].ToString(), query["sals"].ToString(),
             query["mahs"].ToString(), int.TryParse(query["type"], out var reportType) ? reportType : null,
