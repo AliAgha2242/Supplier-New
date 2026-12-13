@@ -107,7 +107,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         {
             case "RavandForooshNew":
                 parameters.Add("KalaSN", productIds);
-                parameters.Add("VahedeTejariSN", string.IsNullOrWhiteSpace(businessUnitIds) ? defaultVahedeTejariSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) : businessUnitIds);
+                parameters.Add("VahedeTejariSN", businessUnitIds);
                 parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("FromDate", startDate);
                 parameters.Add("ToDate", endDate);
@@ -117,7 +117,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
             case "ForooshMojoodiShoab":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("TaminKonandehLoginSN", loginId);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("VahedeTejariSN", string.IsNullOrWhiteSpace(businessUnitIds) ? defaultVahedeTejariSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) : businessUnitIds);
                 break;
             case "ForooshMojoodiKala":
                 parameters.Add("TaminKonandeSN", supplierIds);
