@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { AgGridReact } from "ag-grid-react";
-import { themeQuartz, type ColDef } from "ag-grid-community";
 import { Check, Command, FileText, LogOut, Monitor, Moon, Palette, PanelRightClose, PanelRightOpen, Search, Settings, ShieldCheck, Sun, Type, X } from "lucide-react";
 import ReportWorkspace from "./ReportWorkspace";
 
