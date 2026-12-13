@@ -5,6 +5,7 @@ using Microsoft.Data.SqlClient;
 namespace Supplier.Infrastructure.Directory;
 
 public sealed record LegacyLookupOption(string Id, string Title);
+public sealed record LegacySupplierLookup(decimal? TaminKonandehSN, string? TaminKonandehDs);
 
 public sealed record LegacyUserSummary(
     decimal TaminKonandehLoginSN,
@@ -141,10 +142,12 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
     {
         await using var connection = new SqlConnection(ConnectionString);
         var procedure = isDrug ? "GetTaminKonandeh_Daroo" : "GetTaminKonandeh";
-        var rows = await connection.QueryAsync<LegacyLookupOption>(
+        var rows = await connection.QueryAsync<LegacySupplierLookup>(
             new CommandDefinition(procedure, new { TaminKonandehSN = isAdmin ? (decimal?)null : supplierId },
                 commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
-        return rows.AsList();
+        return rows.Select(row => new LegacyLookupOption(
+            row.TaminKonandehSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
+            row.TaminKonandehDs ?? "")).ToArray();
     }
 
     public async Task<IReadOnlyList<LegacyLookupOption>> GetBranchesAsync(CancellationToken cancellationToken)
