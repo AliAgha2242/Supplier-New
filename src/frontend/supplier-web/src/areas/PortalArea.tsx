@@ -6,7 +6,7 @@ import { Check, Command, FileText, LogOut, Monitor, Moon, Palette, Search, Setti
 
 type SessionUser={displayName:string;userName:string};
 const API=import.meta.env.VITE_API_BASE_URL??"";
-const labels:Record<string,string>={ForooshMojoodiShoab:"فروش و موجودی شعب",ForooshMojoodiKala:"فروش و موجودی کالا",ForooshMojoodiKalaShoab:"فروش و موجودی کالا در شعب",RavandForooshNew:"روند فروش",VazyateEnghezayeKala:"وضعیت انقضای کالا",ZamaneBeroozResani:"زمان آخرین بروزرسانی",TaminMojoodiWebService:"موجودی معادل وب‌سرویس",TaminForooshWebService:"فروش معادل وب‌سرویس",ForooshTaminkonandehgan:"درخواست‌های فروش تأمین‌کنندگان"};
+const labels:Record<string,string>={ForooshMojoodiShoab:"فروش و موجودی شعب",ForooshMojoodiKala:"فروش و موجودی کالا",ForooshMojoodiKalaShoab:"فروش و موجودی کالا در شعب",ForooshMojoodiKalaShoabMahanehNew:"فروش و موجودی ماهانه شعب",AmalkardeKalaeeyMoshtariyan:"عملکرد کالایی مشتریان",ForooshMojodi_Codegeneric:"فروش و موجودی با کد ژنریک",ForooshPakhshKala:"فروش کالا با تاریخ پخش",ForooshkhalesMojoodi:"فروش خالص و موجودی",TaghirNerkhWebService:"تغییر نرخ وب‌سرویس",RavandForooshNew:"روند فروش",VazyateEnghezayeKala:"وضعیت انقضای کالا",ZamaneBeroozResani:"زمان آخرین بروزرسانی",TaminMojoodiWebService:"موجودی معادل وب‌سرویس",TaminForooshWebService:"فروش معادل وب‌سرویس",MojoodiTaminkonandeganParsdaroo:"موجودی پارس دارو",ForooshTaminkonandehgan:"درخواست‌های فروش تأمین‌کنندگان"};
 export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()=>void}){
   const [reports,setReports]=useState<string[]>([]);
   const [selected,setSelected]=useState("");
