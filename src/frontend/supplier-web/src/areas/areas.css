@@ -306,8 +306,12 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
   min-height:42px;
   display:flex;
   align-items:center;
+  justify-content:space-between;
+  gap:14px;
   padding:0 4px;
 }
+.report-export-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;white-space:nowrap}
+.report-export-button:disabled{opacity:.55;cursor:not-allowed}
 .report-result-title h2{
   display:flex;
   align-items:center;
