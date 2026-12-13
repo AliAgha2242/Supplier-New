@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
+import { themeQuartz } from "ag-grid-community";
 import type { ColDef, ColGroupDef, GridApi } from "ag-grid-community";
 import { ArrowRight, ChevronDown, Download, FileText, Play, RefreshCw } from "lucide-react";
 import DatePicker from "react-multi-date-picker";

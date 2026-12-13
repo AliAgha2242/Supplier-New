@@ -7,7 +7,8 @@ const API=import.meta.env.VITE_API_BASE_URL??"";
 const labels:Record<string,string>={ForooshMojoodiShoab:"فروش و موجودی شعب",ForooshMojoodiKala:"فروش و موجودی کالا",ForooshMojoodiKalaShoab:"فروش و موجودی کالا در شعب",ForooshMojoodiKalaShoabMahanehNew:"فروش و موجودی ماهانه شعب",AmalkardeKalaeeyMoshtariyan:"عملکرد کالایی مشتریان",AmalkardeKalaeeyMoshtariyan_Address:"عملکرد کالایی مشتریان با آدرس",ForooshWebService:"فروش وب‌سرویس بدون اطلاعات مشتری",ForooshKhalesMojoodi:"فروش خالص و موجودی",ForooshMojodi_Codegeneric:"فروش و موجودی با کد ژنریک",ForooshPakhshKala:"فروش کالا با تاریخ پخش",ForooshkhalesMojoodi:"فروش خالص و موجودی",TaghirNerkhWebService:"تغییر نرخ وب‌سرویس",RavandForooshNew:"روند فروش",VazyateEnghezayeKala:"وضعیت انقضای کالا",ZamaneBeroozResani:"زمان آخرین بروزرسانی",TaminMojoodiWebService:"موجودی معادل وب‌سرویس",TaminForooshWebService:"فروش معادل وب‌سرویس",MojoodiTaminkonandeganParsdaroo:"موجودی پارس دارو",ForooshTaminkonandehgan:"درخواست‌های فروش تأمین‌کنندگان"};
 export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()=>void}){
   const [reports,setReports]=useState<string[]>([]);
-  const [selected,setSelected]=useState("");
+  const [selected,setSelected]=useState(()=>window.location.pathname.toLowerCase()==="/portal/report"?(new URLSearchParams(window.location.search).get("name")??""):"");
+  const standaloneReport=window.location.pathname.toLowerCase()==="/portal/report";
   const [query,setQuery]=useState("");
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -40,6 +41,11 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
     return ()=>media.removeEventListener("change",update);
   },[theme]);
   const filtered=useMemo(()=>reports.filter(r=>(labels[r]??r).toLocaleLowerCase().includes(query.toLocaleLowerCase())||r.toLocaleLowerCase().includes(query.toLocaleLowerCase())),[reports,query]);
+  if(standaloneReport){
+    return selected
+      ? <main className="report-tab-page" dir="rtl"><ReportWorkspace reportName={selected} onBack={()=>window.location.replace("/portal")}/></main>
+      : <main className="report-tab-page" dir="rtl"><div className="area-alert error">نام گزارش در نشانی صفحه مشخص نشده است.</div><button className="area-primary" onClick={()=>window.location.replace("/portal")}>بازگشت به گزارش‌ها</button></main>;
+  }
   return <div className={`area-shell portal-area ${sidebarCollapsed?"sidebar-collapsed":""}`} dir="rtl">
     <aside className="area-sidebar"><a className="area-brand" href="/portal"><span><Command size={21}/></span><b>Supplier <small>پنل تأمین‌کننده</small></b></a><div className="area-side-label">فضای کاری</div><div className="area-nav active"><FileText size={18}/>گزارش‌های من</div><div className="area-sidebar-foot"><span className="area-avatar">{(user.displayName||user.userName).slice(0,1)}</span><div><b>{user.displayName||user.userName}</b><small>کاربر سامانه</small></div></div></aside>
     <main className="area-main"><header className="area-topbar"><div><span className="area-breadcrumb">پنل تأمین‌کننده</span><h1>{selected?"اجرای گزارش":"گزارش‌های من"}</h1></div><div className="area-top-actions"><button className="area-icon-btn" onClick={()=>setSidebarCollapsed(x=>!x)} title={sidebarCollapsed?"باز کردن منو":"بستن منو"}>{sidebarCollapsed?<PanelRightOpen size={17}/>:<PanelRightClose size={17}/>}</button><button className="area-icon-btn portal-settings-trigger" onClick={()=>setSettingsOpen(true)} title="تنظیمات ظاهری"><Settings size={17}/> تنظیمات ظاهری</button>{!selected&&<label className="area-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جستجوی گزارش"/></label>}<button className="area-logout" onClick={onLogout}><LogOut size={16}/> خروج</button></div></header>
@@ -47,7 +53,7 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
         {!selected&&<>
           <div className="area-intro"><div><span>گزارش‌های اختصاص‌یافته</span><h2>گزارش‌های قابل دسترس</h2><p>فقط گزارش‌هایی در این فهرست قرار می‌گیرند که مدیر سامانه به حساب شما اختصاص داده است.</p></div><strong>{reports.length} گزارش</strong></div>
           {error&&<div className="area-alert error">{error}</div>}
-          {loading?<div className="area-loading">در حال دریافت گزارش‌ها...</div>:filtered.length===0?<div className="area-panel area-empty"><ShieldCheck size={28}/><b>گزارش مجازی برای نمایش وجود ندارد.</b><span>در صورت نیاز با مدیر سامانه تماس بگیرید.</span></div>:<div className="portal-report-grid">{filtered.map(name=><button className="portal-report" key={name} onClick={()=>setSelected(name)}><span><FileText size={19}/></span><b>{labels[name]??name}</b><small dir="ltr">{name}</small><i>باز کردن گزارش ←</i></button>)}</div>}
+          {loading?<div className="area-loading">در حال دریافت گزارش‌ها...</div>:filtered.length===0?<div className="area-panel area-empty"><ShieldCheck size={28}/><b>گزارش مجازی برای نمایش وجود ندارد.</b><span>در صورت نیاز با مدیر سامانه تماس بگیرید.</span></div>:<div className="portal-report-grid">{filtered.map(name=><button className="portal-report" key={name} onClick={()=>{const target=new URL("/portal/report",window.location.origin);target.searchParams.set("name",name);window.open(target.toString(),"_blank","noopener,noreferrer");}}><span><FileText size={19}/></span><b>{labels[name]??name}</b><small dir="ltr">{name}</small><i>باز کردن گزارش ←</i></button>)}</div>}
         </>}
         {selected&&<ReportWorkspace reportName={selected} onBack={()=>setSelected("")}/>}
       </section>
