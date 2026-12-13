@@ -217,7 +217,7 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 
 
 /* Report workspace: readable controls, balanced filter layout and dropdown layering */
-.report-tab-page{min-height:100vh;padding:28px clamp(16px,3vw,44px);background:var(--surface-2,#f4f6fb);color:var(--text,#20243a);font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif);font-size:16px}
+.report-tab-page{zoom:var(--font-scale,1);min-height:100vh;padding:28px clamp(16px,3vw,44px);background:var(--surface-2,#f4f6fb);color:var(--text,#20243a);font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif);font-size:16px}
 .report-tab-page .report-workspace{width:100%;max-width:1800px;margin:0 auto;gap:22px}
 .report-tab-page .report-workspace-head h2{font-size:25px}
 .report-tab-page .report-workspace-head small{font-size:12px}
