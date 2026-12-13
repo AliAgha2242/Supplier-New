@@ -173,6 +173,7 @@ reports.MapGet("/{reportName}/data", async (
             query["startDate"].ToString(), query["endDate"].ToString(),
             int.TryParse(query["typeShobe"], out var typeShobe) ? typeShobe : null,
             int.TryParse(query["typeMojoodi"], out var typeMojoodi) ? typeMojoodi : null,
+            int.TryParse(query["factorDateIsChecked"], out var factorDateIsChecked) ? factorDateIsChecked : null,
             bool.TryParse(query["showWithCustomersInfo"], out var showWithCustomersInfo) ? showWithCustomersInfo : null,
             query["noeAsnafSNs"].ToString(), query["kalaNOs"].ToString(), query["tarikh"].ToString(),
             page, pageSize, cancellationToken);
