@@ -150,6 +150,18 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
             row.TaminKonandehDs ?? "")).ToArray();
     }
 
+    public async Task<decimal?> GetUserBusinessUnitAsync(decimal loginId, CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT TOP (1) VahedeTejariSN
+            FROM dbo.Vw_wrpTaminKonandehLogin
+            WHERE TaminKonandehLoginSN = @LoginId;
+            """;
+        await using var connection = new SqlConnection(ConnectionString);
+        return await connection.QuerySingleOrDefaultAsync<decimal?>(
+            new CommandDefinition(sql, new { LoginId = loginId }, cancellationToken: cancellationToken));
+    }
+
     public async Task<IReadOnlyList<LegacyLookupOption>> GetBranchesAsync(CancellationToken cancellationToken)
     {
         const string sql = """
