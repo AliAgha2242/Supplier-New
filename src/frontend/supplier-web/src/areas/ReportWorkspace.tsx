@@ -165,6 +165,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const [lookupErrors,setLookupErrors]=useState<string[]>([]);
   const resultTab=new URLSearchParams(window.location.search).get("run")==="1";
   const autoRunStarted=useRef(false);
+  useEffect(()=>{if(!resultTab)return;const htmlOverflow=document.documentElement.style.overflow;const bodyOverflow=document.body.style.overflow;document.documentElement.style.overflow="hidden";document.body.style.overflow="hidden";return()=>{document.documentElement.style.overflow=htmlOverflow;document.body.style.overflow=bodyOverflow;};},[resultTab]);
   const [error,setError]=useState("");
   const gridRef=useRef<AgGridReact<Record<string,unknown>>>(null);
   const gridApi=useRef<GridApi<Record<string,unknown>>|null>(null);
@@ -377,25 +378,25 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     return <div className="report-filter-field" key={field.key}><span>{field.label}</span>{control}</div>;
   };
 
-  return <section className="report-workspace" dir="rtl">
-    <header className="report-workspace-head">
-      <button className="area-secondary" onClick={onBack}><ArrowRight size={16}/> بازگشت به فهرست گزارش‌ها</button>
-      <div><span>محیط اجرای گزارش</span><h2><FileText size={22}/>{title}</h2><small dir="ltr">{reportName}</small></div>
-      <button className="area-secondary" onClick={()=>{setFilters({});setRows([]);setTotal(0);setError("");}}><RefreshCw size={15}/> پاک‌کردن فیلترها</button>
-    </header>
-    <section className="area-panel report-filter-panel">
-      <div className="report-section-heading"><b>پارامترها و فیلترهای گزارش</b><span>فیلترها مطابق فرم گزارش در سامانه قبلی</span></div>
-      {loadingLookups?<div className="area-loading">در حال دریافت فهرست‌های انتخابی...</div>:fields.length===0?<div className="area-empty">این گزارش پارامتر ورودی ندارد.</div>:<div className="report-filter-grid">{fields.map(renderField)}</div>}
-      {lookupErrors.length>0&&<div className="area-alert error">برخی فهرست‌های انتخابی بارگذاری نشدند: {lookupErrors.join(" ")}</div>}
-      {productLoading&&<div className="area-loading">در حال دریافت فهرست کالاها...</div>}
-      <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups||productLoading} onClick={()=>void run()}><Play size={16}/>{busy?"در حال اجرا...":resultTab?"اجرای مجدد گزارش":"اجرای گزارش در تب جدید"}</button><span>{resultTab?"پارامترهای انتخاب‌شده برای این اجرا استفاده شده‌اند.":"پارامترها را همین‌جا تنظیم کنید؛ نتیجه در تب جدید باز می‌شود."}</span></div>
-    </section>
-    {resultTab&&<section className="area-panel report-results">
-      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>گروه‌بندی <select value={groupBy} onChange={e=>setGroupBy(e.target.value)}><option value="">بدون گروه‌بندی</option>{flatColumns.filter(col=>!col.hide).map(col=><option key={String(col.field)} value={String(col.field)}>{col.headerName}</option>)}</select></label><label>تعداد در صفحه <select value={pageSize} onChange={e=>setPageSize(Number(e.target.value))}><option value={5}>۵</option><option value={10}>۱۰</option><option value={15}>۱۵</option><option value={20}>۲۰</option><option value={30}>۳۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={exporting||busy} onClick={()=>void exportExcel()}><Download size={15}/>{exporting?"در حال آماده‌سازی...":"خروجی Excel"}</button><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> خروجی CSV</button></div></div>
+  return <section className={`report-workspace ${resultTab?"report-result-only":""}`} dir="rtl">
+    {resultTab?<>
+      <header className="report-result-title"><h2><FileText size={21}/>{title}</h2></header>
       {error&&<div className="area-alert error">{error}</div>}
       {busy&&<div className="area-loading">در حال دریافت اطلاعات گزارش...</div>}
-      {rows.length>0&&<>{groupBy?<div className="report-grouped-results">{groupedRows.map(([value,items])=><details key={value} open><summary>{value} <span>{items.length.toLocaleString("fa-IR")} ردیف</span></summary><div className="area-table-wrap"><table className="area-table"><thead><tr>{flatColumns.filter(col=>!col.hide).map(col=><th key={String(col.field)}>{col.headerName}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={index}>{flatColumns.filter(col=>!col.hide).map(col=><td key={String(col.field)}>{String(row[String(col.field)]??"")}</td>)}</tr>)}</tbody></table></div></details>)}</div>:<div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={displayRows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} pagination={pageSize!==-1} paginationPageSize={pageSize===-1?Math.max(rows.length,1):pageSize} paginationPageSizeSelector={false} getRowClass={event=>event.data?.IsSumRow===true||event.data?.isSumRow===true?"report-sum-row":undefined} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div>}<div className="report-grid-count">{total.toLocaleString("fa-IR")} ردیف در نتیجه گزارش</div></>}
-      {!busy&&rows.length===0&&!error&&<div className="area-empty">پس از انتخاب پارامترها، گزارش را اجرا کنید.</div>}
-    </section>}
+      {rows.length>0?<div className="report-workspace-grid report-result-grid"><AgGridReact ref={gridRef} rowData={displayRows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} pagination={pageSize!==-1} paginationPageSize={pageSize===-1?Math.max(rows.length,1):pageSize} paginationPageSizeSelector={false} getRowClass={event=>event.data?.IsSumRow===true||event.data?.isSumRow===true?"report-sum-row":undefined} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div>:!busy&&!error?<div className="area-empty report-result-empty">رکوردی برای نمایش وجود ندارد.</div>:null}
+    </>:<>
+      <header className="report-workspace-head">
+        <button className="area-secondary" onClick={onBack}><ArrowRight size={16}/> بازگشت به فهرست گزارش‌ها</button>
+        <div><span>محیط اجرای گزارش</span><h2><FileText size={22}/>{title}</h2><small dir="ltr">{reportName}</small></div>
+        <button className="area-secondary" onClick={()=>{setFilters({});setRows([]);setTotal(0);setError("");}}><RefreshCw size={15}/> پاک‌کردن فیلترها</button>
+      </header>
+      <section className="area-panel report-filter-panel">
+        <div className="report-section-heading"><b>پارامترها و فیلترهای گزارش</b><span>فیلترها مطابق فرم گزارش در سامانه قبلی</span></div>
+        {loadingLookups?<div className="area-loading">در حال دریافت فهرست‌های انتخابی...</div>:fields.length===0?<div className="area-empty">این گزارش پارامتر ورودی ندارد.</div>:<div className="report-filter-grid">{fields.map(renderField)}</div>}
+        {lookupErrors.length>0&&<div className="area-alert error">برخی فهرست‌های انتخابی بارگذاری نشدند: {lookupErrors.join(" ")}</div>}
+        {productLoading&&<div className="area-loading">در حال دریافت فهرست کالاها...</div>}
+        <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups||productLoading} onClick={()=>void run()}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش در تب جدید"}</button><span>پارامترها را همین‌جا تنظیم کنید؛ نتیجه در تب جدید باز می‌شود.</span></div>
+      </section>
+    </>}
   </section>;
 }
