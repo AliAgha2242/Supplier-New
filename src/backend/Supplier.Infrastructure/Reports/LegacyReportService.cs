@@ -140,7 +140,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 break;
             case "ForooshMojoodiKalaShoabMahanehNew":
                 parameters.Add("TaminKonandeSN", supplierIds);
-                parameters.Add("TaminKonandehLoginSN", loginId);
+                parameters.Add("TaminKonandehLoginSN", null);
                 parameters.Add("Sal", years);
                 parameters.Add("Mah", months);
                 parameters.Add("VahedeTejariSn", businessUnitIds);
