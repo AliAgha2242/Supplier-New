@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
 import type { ColDef, GridApi } from "ag-grid-community";
 import { ArrowRight, Download, FileText, Play, RefreshCw } from "lucide-react";
+import DatePicker from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 
 type Lookup = { id: string; title: string };
 type Product = { kalaSN: string; kalaDs: string };
@@ -152,8 +155,8 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     if((lookups.years??[]).some(x=>x.id===persianYear)&&!filters.sals)setValue("sals",persianYear);
     if((lookups.months??[]).some(x=>x.id===persianMonth)&&!filters.mahs)setValue("mahs",persianMonth);
     if(reportName==="ForooshMojodi_Codegeneric"&&(lookups.branches??[]).length&&!filters.vahedeTejariSNs)setValue("vahedeTejariSNs",lookups.branches.map(x=>x.id).join(","));
-    const jalali=(date:Date)=>new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date).replaceAll("/","");
-    if(fields.some(f=>f.key==="startDate")&&!filters.startDate){const firstOfMonth=reportName==="RavandForooshNew"?`${persianYear}${persianMonth.padStart(2,"0")}01`:jalali(new Date(Date.now()-30*86400000));setValue("startDate",firstOfMonth);}
+    const jalali=(date:Date)=>new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+    if(fields.some(f=>f.key==="startDate")&&!filters.startDate){const firstOfMonth=reportName==="RavandForooshNew"?`${persianYear}/${persianMonth.padStart(2,"0")}/01`:jalali(new Date(Date.now()-30*86400000));setValue("startDate",firstOfMonth);}
     if(fields.some(f=>f.key==="endDate")&&!filters.endDate)setValue("endDate",jalali(new Date()));
     if(fields.some(f=>f.key==="tarikh")&&!filters.tarikh)setValue("tarikh",jalali(new Date(Date.now()-30*86400000)));
   },[lookups,reportName]);
@@ -218,6 +221,8 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       control=<div className="report-radio-options">{field.options?.map(o=><label key={o.value}><input type="radio" name={field.key} value={o.value} checked={(filters[field.key]??field.options?.[0]?.value)===o.value} onChange={()=>setValue(field.key,o.value)}/><span>{o.label}</span></label>)}</div>;
     } else if(field.kind==="check"){
       control=<label className="report-check"><input type="checkbox" checked={filters[field.key]==="true"} onChange={e=>setValue(field.key,String(e.target.checked))}/> فعال</label>;
+    } else if(field.kind==="date"){
+      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={filters[field.key]??""} onChange={date=>setValue(field.key,date?.format("YYYY/MM/DD")??"")} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
     } else {
       control=<input type="text" value={filters[field.key]??""} placeholder={field.placeholder??"مقدار را وارد کنید"} onChange={e=>setValue(field.key,e.target.value)}/>;
     }
