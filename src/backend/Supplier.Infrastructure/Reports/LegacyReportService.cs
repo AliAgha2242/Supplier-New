@@ -133,13 +133,13 @@ public sealed class LegacyReportService(IConfiguration configuration)
             case "ForooshMojoodiKala":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("TaminKonandehLoginSN", loginId);
-                parameters.Add("KalaSN", productIds);
+                parameters.Add("KalaSN", selectedProducts);
                 break;
             case "ForooshMojoodiKalaShoab":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("TaminKonandehLoginSN", loginId);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
-                parameters.Add("KalaSN", productIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
+                parameters.Add("KalaSN", selectedProducts);
                 break;
             case "ForooshMojoodiKalaShoabMahanehNew":
                 parameters.Add("TaminKonandeSN", supplierIds);
@@ -151,7 +151,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 break;
             case "ForooshMojodi_Codegeneric":
                 parameters.Add("TaminKonandeSN", supplierIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
                 parameters.Add("KalaLatinDS", selectedProducts);
                 parameters.Add("Type", typeShobe ?? 0);
                 parameters.Add("ShowType", typeMojoodi ?? 0);
@@ -163,20 +163,20 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 break;
             case "ForooshPakhshKala":
                 parameters.Add("TaminKonandehSN", supplierIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
-                parameters.Add("KalaSN", productIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
+                parameters.Add("KalaSN", selectedProducts);
                 parameters.Add("StartDate", startDate);
                 parameters.Add("EndDate", endDate);
                 break;
             case "TaminMojoodiWebService":
                 parameters.Add("TaminKonandehSN", supplierIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
                 parameters.Add("Tarikh", tarikh);
                 break;
             case "TaminForooshWebService":
             case "ForooshWebService":
                 parameters.Add("TaminKonandehSN", supplierIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
                 parameters.Add("AzTarikh", startDate);
                 parameters.Add("TaTarikh", endDate);
                 parameters.Add("withoutMoshtariInfo", string.Equals(reportName, "ForooshWebService", StringComparison.OrdinalIgnoreCase) || (showWithCustomersInfo ?? false));
