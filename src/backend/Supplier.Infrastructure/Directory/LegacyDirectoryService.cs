@@ -34,6 +34,20 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
         configuration.GetConnectionString("Supplier")
         ?? throw new InvalidOperationException("ConnectionStrings:Supplier is not configured.");
 
+    public async Task<IReadOnlyList<string>> GetAllReportsAsync(CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT DISTINCT ReportName
+            FROM dbo.TblDetailAccessReport
+            WHERE NULLIF(LTRIM(RTRIM(ReportName)), '') IS NOT NULL
+            ORDER BY ReportName;
+            """;
+        await using var connection = new SqlConnection(ConnectionString);
+        var reports = await connection.QueryAsync<string>(
+            new CommandDefinition(sql, cancellationToken: cancellationToken));
+        return reports.AsList();
+    }
+
     public async Task<IReadOnlyList<string>> GetAccessibleReportsAsync(
         decimal taminKonandehSN, CancellationToken cancellationToken)
     {
