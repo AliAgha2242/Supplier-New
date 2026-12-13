@@ -330,7 +330,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       const keys=Object.keys(data[0]).filter(key=>key!=="IsSumRow"&&key!=="isSumRow");
       const escape=(value:unknown)=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
       const table=`<table border="1"><thead><tr>${keys.map(k=>`<th>${escape(k)}</th>`).join("")}</tr></thead><tbody>${data.map(row=>`<tr>${keys.map(k=>`<td>${escape(row[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-      const blob=new Blob(["\\uFEFF",`<html><head><meta charset="utf-8"></head><body dir="rtl">${table}</body></html>`],{type:"application/vnd.ms-excel;charset=utf-8"});
+      const blob=new Blob(["\uFEFF",`<html><head><meta charset="utf-8"></head><body dir="rtl">${table}</body></html>`],{type:"application/vnd.ms-excel;charset=utf-8"});
       const url=URL.createObjectURL(blob);
       const link=document.createElement("a");link.href=url;link.download=`${reportName}.xls`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
     }catch(e){setError(e instanceof Error?e.message:"خطا در تهیه خروجی اکسل");}
