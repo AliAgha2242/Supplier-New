@@ -170,6 +170,11 @@ reports.MapGet("/{reportName}/data", async (
             query["taminKonandehSNs"].ToString(), query["kalaSNs"].ToString(),
             query["vahedeTejariSNs"].ToString(), query["sals"].ToString(),
             query["mahs"].ToString(), int.TryParse(query["type"], out var reportType) ? reportType : null,
+            query["startDate"].ToString(), query["endDate"].ToString(),
+            int.TryParse(query["typeShobe"], out var typeShobe) ? typeShobe : null,
+            int.TryParse(query["typeMojoodi"], out var typeMojoodi) ? typeMojoodi : null,
+            bool.TryParse(query["showWithCustomersInfo"], out var showWithCustomersInfo) ? showWithCustomersInfo : null,
+            query["noeAsnafSNs"].ToString(), query["kalaNOs"].ToString(), query["tarikh"].ToString(),
             page, pageSize, cancellationToken);
         return Results.Ok(result);
     }
