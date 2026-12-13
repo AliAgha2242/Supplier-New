@@ -91,6 +91,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const [page,setPage]=useState(1);
   const [pageSize,setPageSize]=useState(100);
   const [busy,setBusy]=useState(false);
+  const [exporting,setExporting]=useState(false);
   const [loadingLookups,setLoadingLookups]=useState(true);
   const [error,setError]=useState("");
   const gridRef=useRef<AgGridReact<Record<string,unknown>>>(null);
@@ -149,6 +150,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     const persianMonth=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{month:"numeric"}).format(new Date());
     if((lookups.years??[]).some(x=>x.id===persianYear)&&!filters.sals)setValue("sals",persianYear);
     if((lookups.months??[]).some(x=>x.id===persianMonth)&&!filters.mahs)setValue("mahs",persianMonth);
+    if(reportName==="ForooshMojodi_Codegeneric"&&(lookups.branches??[]).length&&!filters.vahedeTejariSNs)setValue("vahedeTejariSNs",lookups.branches.map(x=>x.id).join(","));
     const jalali=(date:Date)=>new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date).replaceAll("/","");
     if(fields.some(f=>f.key==="startDate")&&!filters.startDate){const firstOfMonth=reportName==="RavandForooshNew"?`${persianYear}${persianMonth.padStart(2,"0")}01`:jalali(new Date(Date.now()-30*86400000));setValue("startDate",firstOfMonth);}
     if(fields.some(f=>f.key==="endDate")&&!filters.endDate)setValue("endDate",jalali(new Date()));
@@ -171,6 +173,29 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     finally{setBusy(false);}
   };
   const columns=useMemo<ColDef<Record<string,unknown>>[]>(()=>rows.length?Object.keys(rows[0]).map(key=>({field:key,headerName:key,tooltipField:key,minWidth:145,flex:1,filter:true,sortable:true,resizable:true})):[],[rows]);
+
+  const exportExcel=async()=>{
+    setExporting(true);setError("");
+    try{
+      const query=new URLSearchParams({page:"1",pageSize:"-1"});
+      Object.entries(filters).forEach(([key,value])=>{if(value.trim())query.set(key,value.trim());});
+      const response=await fetch(`${API}/api/reports/${encodeURIComponent(reportName)}/data?${query}`,{credentials:"include"});
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(typeof payload.detail==="string"?payload.detail:"دریافت فایل گزارش ناموفق بود.");
+      let data=Array.isArray(payload.rows)?payload.rows as Record<string,unknown>[]:[];
+      if(["ForooshMojoodiShoab","ForooshMojoodiKala","ForooshMojoodiKalaShoab"].includes(reportName))
+        data=data.filter(row=>row.IsSumRow!==true&&row.isSumRow!==true);
+      if(!data.length)throw new Error("داده‌ای برای خروجی گرفتن وجود ندارد.");
+      const keys=Object.keys(data[0]);
+      const escape=(value:unknown)=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+      const table=`<table border="1"><thead><tr>${keys.map(k=>`<th>${escape(k)}</th>`).join("")}</tr></thead><tbody>${data.map(row=>`<tr>${keys.map(k=>`<td>${escape(row[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      const blob=new Blob(["\\uFEFF",`<html><head><meta charset="utf-8"></head><body dir="rtl">${table}</body></html>`],{type:"application/vnd.ms-excel;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");link.href=url;link.download=`${reportName}.xls`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    }catch(e){setError(e instanceof Error?e.message:"خطا در تهیه خروجی اکسل");}
+    finally{setExporting(false);}
+  };
+
   const multiSelect=(field:Field,options:Lookup[])=><select multiple={field.multiple!==false} value={field.multiple===false?((filters[field.key]??"").split(",")[0]??""):(filters[field.key]??"").split(",").filter(Boolean)} onChange={e=>setValue(field.key,Array.from(e.currentTarget.selectedOptions).map(x=>x.value).join(","))}>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select>;
   const renderField=(field:Field)=>{
     let control;
@@ -201,7 +226,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups} onClick={()=>void run(1)}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش"}</button><span>برای اجرای مجدد، فیلترها را تغییر دهید و اجرا را بزنید.</span></div>
     </section>
     <section className="area-panel report-results">
-      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>تعداد در صفحه <select value={pageSize} onChange={e=>{const size=Number(e.target.value);setPageSize(size);void run(1,size);}}><option value={10}>۱۰</option><option value={20}>۲۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> خروجی CSV</button></div></div>
+      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>تعداد در صفحه <select value={pageSize} onChange={e=>{const size=Number(e.target.value);setPageSize(size);void run(1,size);}}><option value={10}>۱۰</option><option value={20}>۲۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={exporting||busy} onClick={()=>void exportExcel()}><Download size={15}/>{exporting?"در حال آماده‌سازی...":"خروجی Excel"}</button><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> CSV صفحه</button></div></div>
       {error&&<div className="area-alert error">{error}</div>}
       {busy&&<div className="area-loading">در حال دریافت اطلاعات گزارش...</div>}
       {rows.length>0&&<><div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={rows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div><div className="portal-grid-pagination"><span>{total.toLocaleString("fa-IR")} ردیف | صفحه {page.toLocaleString("fa-IR")}</span>{pageSize!==-1&&<div><button className="area-secondary" disabled={page<=1||busy} onClick={()=>void run(page-1)}>قبلی</button><button className="area-secondary" disabled={page*pageSize>=total||busy} onClick={()=>void run(page+1)}>بعدی</button></div>}</div></>}
