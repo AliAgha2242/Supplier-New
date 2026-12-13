@@ -121,6 +121,10 @@ var reports = app.MapGroup("/api/reports").WithTags("Reports").RequireAuthorizat
 reports.MapGet("/", async (ClaimsPrincipal principal, LegacyDirectoryService directory,
     CancellationToken cancellationToken) =>
 {
+    // Administrators are not restricted by supplier/group assignments.
+    if (bool.TryParse(principal.FindFirstValue("IsAdmin"), out var isAdmin) && isAdmin)
+        return Results.Ok(await directory.GetAllReportsAsync(cancellationToken));
+
     if (!decimal.TryParse(principal.FindFirstValue("TaminKonandehSN"),
         System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var taminKonandehSN))
         return Results.Forbid();
