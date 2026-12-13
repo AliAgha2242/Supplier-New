@@ -1,0 +1,195 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AgGridReact } from "ag-grid-react";
+import type { ColDef, GridApi } from "ag-grid-community";
+import { ArrowRight, Download, FileText, Play, RefreshCw } from "lucide-react";
+
+type Lookup = { id: string; title: string };
+type Product = { kalaSN: string; kalaDs: string };
+type Props = { reportName: string; onBack: () => void };
+type Field = { key: string; label: string; kind: "suppliers"|"branches"|"years"|"months"|"classes"|"products"|"date"|"text"|"radio"|"check"; options?: {value:string;label:string}[]; multiple?: boolean; drug?: boolean; byKalaNo?: boolean; placeholder?: string };
+
+const API = import.meta.env.VITE_API_BASE_URL ?? "";
+const names: Record<string,string> = {
+  ForooshMojoodiShoab:"فروش و موجودی شعب",
+  ForooshMojoodiKala:"فروش و موجودی کالا",
+  ForooshMojoodiKalaShoab:"فروش و موجودی کالایی شعب",
+  ForooshMojoodiKalaShoabMahanehNew:"فروش و موجودی کالایی شعب ماهانه",
+  AmalkardeKalaeeyMoshtariyan:"عملکرد کالایی مشتریان",
+  AmalkardeKalaeeyMoshtariyan_Address:"عملکرد کالایی مشتریان با آدرس",
+  RavandForooshNew:"روند فروش",
+  ForooshMojodi_Codegeneric:"فروش و موجودی دارو با کد ژنریک",
+  VazyateEnghezayeKala:"وضعیت انقضای کالا",
+  ForooshPakhshKala:"فروش کالا با تاریخ پخش",
+  TaminMojoodiWebService:"موجودی معادل وب‌سرویس",
+  TaminForooshWebService:"فروش معادل وب‌سرویس",
+  TaghirNerkhWebService:"تغییر نرخ وب‌سرویس",
+  ForooshkhalesMojoodi:"فروش خالص و موجودی",
+  ForooshKhalesMojoodi:"فروش خالص و موجودی",
+  ZamaneBeroozResani:"زمان آخرین بروزرسانی",
+  MojoodiTaminkonandeganParsdaroo:"موجودی تأمین‌کنندگان پارس دارو",
+  ForooshTaminkonandehgan:"درخواست‌های فروش تأمین‌کنندگان",
+  ForooshWebService:"فروش وب‌سرویس"
+};
+
+const suppliers: Field = {key:"taminKonandehSNs",label:"تأمین‌کننده",kind:"suppliers",multiple:true};
+const branches: Field = {key:"vahedeTejariSNs",label:"شعبه",kind:"branches",multiple:true};
+const years: Field = {key:"sals",label:"سال",kind:"years",multiple:true};
+const months: Field = {key:"mahs",label:"ماه",kind:"months",multiple:true};
+const products: Field = {key:"kalaSNs",label:"کالا",kind:"products",multiple:true};
+const dateRange: Field[] = [
+  {key:"startDate",label:"از تاریخ",kind:"date",placeholder:"مثلاً 14050101"},
+  {key:"endDate",label:"تا تاریخ",kind:"date",placeholder:"مثلاً 14051229"}
+];
+const reportFields: Record<string,Field[]> = {
+  ForooshMojoodiShoab:[suppliers],
+  ForooshMojoodiKala:[suppliers,products],
+  ForooshMojoodiKalaShoab:[suppliers,products,branches],
+  ForooshMojoodiKalaShoabMahanehNew:[
+    suppliers,branches,years,months,
+    {key:"type",label:"سطح گزارش",kind:"radio",options:[{value:"0",label:"سطح کالا"},{value:"1",label:"سطح شعبه"},{value:"2",label:"سطح شرکت"}]}
+  ],
+  AmalkardeKalaeeyMoshtariyan:[
+    suppliers,branches,years,months,
+    {key:"noeAsnafSNs",label:"نوع صنف",kind:"classes",multiple:true},
+    {...products,byKalaNo:true}
+  ],
+  AmalkardeKalaeeyMoshtariyan_Address:[
+    suppliers,branches,years,months,
+    {key:"noeAsnafSNs",label:"نوع صنف",kind:"classes",multiple:true}
+  ],
+  RavandForooshNew:[
+    suppliers,branches,products,...dateRange,
+    {key:"typeShobe",label:"سطح شعبه",kind:"radio",options:[{value:"1",label:"سطح شعبه"},{value:"0",label:"سطح شرکت"}]},
+    {key:"typeRooz",label:"نمایش زمانی",kind:"radio",options:[{value:"1",label:"روزانه"},{value:"0",label:"تجمیعی"}]},
+    {key:"factorDateIsChecked",label:"مبنای تاریخ",kind:"radio",options:[{value:"1",label:"تاریخ فاکتور"},{value:"0",label:"تاریخ درخواست"}]}
+  ],
+  ForooshMojodi_Codegeneric:[
+    {...suppliers,drug:true},branches,
+    {key:"kalaNOs",label:"کد کالا / کد ژنریک",kind:"text"},
+    {key:"typeShobe",label:"سطح نمایش",kind:"radio",options:[{value:"0",label:"سطح شرکت"},{value:"1",label:"سطح مراکز توزیع"}]},
+    {key:"typeMojoodi",label:"نوع اطلاعات",kind:"radio",options:[{value:"0",label:"همه"},{value:"1",label:"فقط دارای موجودی یا فروش"}]}
+  ],
+  VazyateEnghezayeKala:[suppliers,{...products,byKalaNo:true},branches],
+  ForooshPakhshKala:[suppliers,branches,products,...dateRange],
+  TaminMojoodiWebService:[suppliers,branches,{key:"tarikh",label:"تاریخ",kind:"date",placeholder:"تاریخ شمسی"}],
+  TaminForooshWebService:[suppliers,branches,...dateRange,{key:"showWithCustomersInfo",label:"نمایش اطلاعات مشتریان",kind:"check"}],
+  TaghirNerkhWebService:[suppliers,...dateRange],
+  ForooshkhalesMojoodi:[{...suppliers,multiple:false},...dateRange],
+  ForooshKhalesMojoodi:[{...suppliers,multiple:false},...dateRange],
+  ZamaneBeroozResani:[],
+  MojoodiTaminkonandeganParsdaroo:[],
+  ForooshTaminkonandehgan:[]
+};
+
+export default function ReportWorkspace({reportName,onBack}:Props) {
+  const [lookups,setLookups]=useState<Record<string,Lookup[]>>({});
+  const [productOptions,setProductOptions]=useState<Product[]>([]);
+  const [filters,setFilters]=useState<Record<string,string>>({});
+  const [rows,setRows]=useState<Record<string,unknown>[]>([]);
+  const [total,setTotal]=useState(0);
+  const [page,setPage]=useState(1);
+  const [busy,setBusy]=useState(false);
+  const [loadingLookups,setLoadingLookups]=useState(true);
+  const [error,setError]=useState("");
+  const gridRef=useRef<AgGridReact<Record<string,unknown>>>(null);
+  const gridApi=useRef<GridApi<Record<string,unknown>>|null>(null);
+  const fields=reportFields[reportName] ?? [];
+  const title=names[reportName]??reportName;
+  const unsupported=reportName==="ForooshWebService";
+
+  useEffect(()=>{
+    let active=true;
+    const load=async()=>{
+      setLoadingLookups(true);
+      try {
+        const needed=new Set(fields.map(f=>f.kind));
+        const jobs:Promise<[string,Lookup[]]>[]=[];
+        const get=(key:string,url:string)=>jobs.push(fetch(API+url,{credentials:"include"}).then(async r=>{if(!r.ok)throw new Error("دریافت فهرست "+key+" ناموفق بود.");return [key,await r.json() as Lookup[]] as [string,Lookup[]]}));
+        if(needed.has("suppliers"))get("suppliers",`/api/reports/lookups/suppliers?isDrug=${fields.some(f=>f.drug)?"true":"false"}`);
+        if(needed.has("branches"))get("branches","/api/reports/lookups/branches");
+        if(needed.has("years"))get("years","/api/reports/lookups/years");
+        if(needed.has("months"))get("months","/api/reports/lookups/months");
+        if(needed.has("classes"))get("classes","/api/reports/lookups/customer-types");
+        const values=await Promise.all(jobs);
+        if(active)setLookups(Object.fromEntries(values));
+      } catch(e){if(active)setError(e instanceof Error?e.message:"خطا در دریافت فهرست‌های گزارش");}
+      finally{if(active)setLoadingLookups(false);}
+    };
+    void load();
+    return ()=>{active=false;};
+  },[reportName]);
+
+  useEffect(()=>{
+    let active=true;
+    const loadProducts=async()=>{
+      const supplierIds=filters.taminKonandehSNs??"";
+      if(!fields.some(f=>f.kind==="products")){setProductOptions([]);return;}
+      if(!supplierIds){setProductOptions([]);setFilters(old=>({...old,kalaSNs:""}));return;}
+      try{
+        const byKalaNo=fields.some(f=>f.kind==="products"&&f.byKalaNo);
+        const q=new URLSearchParams({taminKonandehSNs:supplierIds,byKalaNO:String(byKalaNo)});
+        const r=await fetch(`${API}/api/reports/lookups/products?${q}`,{credentials:"include"});
+        if(!r.ok)throw new Error("دریافت فهرست کالاها ناموفق بود.");
+        const data=await r.json() as Product[];
+        if(active)setProductOptions(data);
+      }catch(e){if(active)setError(e instanceof Error?e.message:"خطا در دریافت کالاها");}
+    };
+    void loadProducts();
+    return ()=>{active=false;};
+  },[filters.taminKonandehSNs,reportName]);
+
+  const setValue=(key:string,value:string)=>setFilters(old=>({...old,[key]:value}));
+  const run=async(targetPage=1)=>{
+    if(unsupported){setError("در پروژه قدیمی صفحه این گزارش وجود دارد، اما اکشن خواندن داده برای آن پیدا نشد؛ بنابراین تا مشخص‌شدن منبع داده، اجرای آن فعال نیست.");return;}
+    setBusy(true);setError("");
+    try{
+      const query=new URLSearchParams({page:String(targetPage),pageSize:"100"});
+      Object.entries(filters).forEach(([key,value])=>{if(value.trim())query.set(key,value.trim());});
+      const response=await fetch(`${API}/api/reports/${encodeURIComponent(reportName)}/data?${query}`,{credentials:"include"});
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(typeof payload.detail==="string"?payload.detail:typeof payload.message==="string"?payload.message:"اجرای گزارش انجام نشد.");
+      const data=Array.isArray(payload.rows)?payload.rows as Record<string,unknown>[]:[];
+      setRows(data);setTotal(Number(payload.total)||0);setPage(Number(payload.page)||targetPage);
+      if(data.length===0)setError("با فیلترهای انتخاب‌شده رکوردی پیدا نشد.");
+    }catch(e){setRows([]);setTotal(0);setError(e instanceof Error?e.message:"خطا در اجرای گزارش");}
+    finally{setBusy(false);}
+  };
+  const columns=useMemo<ColDef<Record<string,unknown>>[]>(()=>rows.length?Object.keys(rows[0]).map(key=>({field:key,headerName:key,tooltipField:key,minWidth:145,flex:1,filter:true,sortable:true,resizable:true})):[],[rows]);
+  const multiSelect=(field:Field,options:Lookup[])=><select multiple={field.multiple!==false} value={(filters[field.key]??"").split(",").filter(Boolean)} onChange={e=>setValue(field.key,Array.from(e.currentTarget.selectedOptions).map(x=>x.value).join(","))}>{options.map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</select>;
+  const renderField=(field:Field)=>{
+    let control;
+    if(field.kind==="suppliers"||field.kind==="branches"||field.kind==="years"||field.kind==="months"||field.kind==="classes"){
+      const key=field.kind==="suppliers"?"suppliers":field.kind==="branches"?"branches":field.kind;
+      control=multiSelect(field,lookups[key]??[]);
+    } else if(field.kind==="products"){
+      control=multiSelect(field,productOptions.map(p=>({id:p.kalaSN,title:p.kalaDs})));
+    } else if(field.kind==="radio"){
+      control=<select value={filters[field.key]??field.options?.[0]?.value??""} onChange={e=>setValue(field.key,e.target.value)}>{field.options?.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>;
+    } else if(field.kind==="check"){
+      control=<label className="report-check"><input type="checkbox" checked={filters[field.key]==="true"} onChange={e=>setValue(field.key,String(e.target.checked))}/> فعال</label>;
+    } else {
+      control=<input type="text" value={filters[field.key]??""} placeholder={field.placeholder??"مقدار را وارد کنید"} onChange={e=>setValue(field.key,e.target.value)}/>;
+    }
+    return <label className="report-filter-field" key={field.key}><span>{field.label}</span>{control}</label>;
+  };
+
+  return <section className="report-workspace" dir="rtl">
+    <header className="report-workspace-head">
+      <button className="area-secondary" onClick={onBack}><ArrowRight size={16}/> بازگشت به فهرست گزارش‌ها</button>
+      <div><span>محیط اجرای گزارش</span><h2><FileText size={22}/>{title}</h2><small dir="ltr">{reportName}</small></div>
+      <button className="area-secondary" onClick={()=>{setFilters({});setRows([]);setTotal(0);setPage(1);setError("");}}><RefreshCw size={15}/> پاک‌کردن فیلترها</button>
+    </header>
+    <section className="area-panel report-filter-panel">
+      <div className="report-section-heading"><b>پارامترها و فیلترهای گزارش</b><span>فیلترها مطابق فرم گزارش در سامانه قبلی</span></div>
+      {loadingLookups?<div className="area-loading">در حال دریافت فهرست‌های انتخابی...</div>:fields.length===0?<div className="area-empty">این گزارش پارامتر ورودی ندارد.</div>:<div className="report-filter-grid">{fields.map(renderField)}</div>}
+      <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups||unsupported} onClick={()=>void run(1)}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش"}</button><span>برای اجرای مجدد، فیلترها را تغییر دهید و اجرا را بزنید.</span></div>
+    </section>
+    <section className="area-panel report-results">
+      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> خروجی CSV</button></div>
+      {error&&<div className="area-alert error">{error}</div>}
+      {busy&&<div className="area-loading">در حال دریافت اطلاعات گزارش...</div>}
+      {rows.length>0&&<><div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={rows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme="legacy" enableRtl={true} animateRows={true} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div><div className="portal-grid-pagination"><span>{total.toLocaleString("fa-IR")} ردیف | صفحه {page.toLocaleString("fa-IR")}</span><div><button className="area-secondary" disabled={page<=1||busy} onClick={()=>void run(page-1)}>قبلی</button><button className="area-secondary" disabled={page*100>=total||busy} onClick={()=>void run(page+1)}>بعدی</button></div></div></>}
+      {!busy&&rows.length===0&&!error&&<div className="area-empty">پس از انتخاب پارامترها، گزارش را اجرا کنید.</div>}
+    </section>
+  </section>;
+}
