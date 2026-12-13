@@ -352,7 +352,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     } else if(field.kind==="check"){
       control=<label className="report-check"><input type="checkbox" checked={filters[field.key]==="true"} onChange={e=>setValue(field.key,String(e.target.checked))}/> فعال</label>;
     } else if(field.kind==="date"){
-      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={filters[field.key]??""} onChange={date=>setValue(field.key,date?.format("YYYY/MM/DD")??"")} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
+      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={filters[field.key]??""} onChange={date=>setValue(field.key,Array.isArray(date)?"":date?.format("YYYY/MM/DD")??"")} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
     } else {
       control=<input type="text" value={filters[field.key]??""} placeholder={field.placeholder??"مقدار را وارد کنید"} onChange={e=>setValue(field.key,e.target.value)}/>;
     }
