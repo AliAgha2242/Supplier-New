@@ -90,6 +90,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   const [total,setTotal]=useState(0);
   const [page,setPage]=useState(1);
   const [pageSize,setPageSize]=useState(100);
+  const [groupBy,setGroupBy]=useState("");
   const [busy,setBusy]=useState(false);
   const [exporting,setExporting]=useState(false);
   const [loadingLookups,setLoadingLookups]=useState(true);
@@ -174,6 +175,14 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
   };
   const columns=useMemo<ColDef<Record<string,unknown>>[]>(()=>rows.length?Object.keys(rows[0]).map(key=>({field:key,headerName:key,tooltipField:key,minWidth:145,flex:1,filter:true,sortable:true,resizable:true})):[],[rows]);
 
+  const groupedRows=useMemo(()=>{
+    if(!groupBy)return [] as [string,Record<string,unknown>[]][];
+    const groups=new Map<string,Record<string,unknown>[]>();
+    for(const row of rows){const key=String(row[groupBy]??"—");const bucket=groups.get(key)??[];bucket.push(row);groups.set(key,bucket);}
+    return Array.from(groups.entries());
+  },[rows,groupBy]);
+
+
   const exportExcel=async()=>{
     setExporting(true);setError("");
     try{
@@ -226,10 +235,10 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups} onClick={()=>void run(1)}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش"}</button><span>برای اجرای مجدد، فیلترها را تغییر دهید و اجرا را بزنید.</span></div>
     </section>
     <section className="area-panel report-results">
-      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>تعداد در صفحه <select value={pageSize} onChange={e=>{const size=Number(e.target.value);setPageSize(size);void run(1,size);}}><option value={10}>۱۰</option><option value={20}>۲۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={exporting||busy} onClick={()=>void exportExcel()}><Download size={15}/>{exporting?"در حال آماده‌سازی...":"خروجی Excel"}</button><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> CSV صفحه</button></div></div>
+      <div className="report-section-heading"><div><b>نتیجه گزارش</b><span>{total.toLocaleString("fa-IR")} ردیف</span></div><div className="report-result-actions"><label>گروه‌بندی <select value={groupBy} onChange={e=>setGroupBy(e.target.value)}><option value="">بدون گروه‌بندی</option>{columns.map(col=><option key={String(col.field)} value={String(col.field)}>{col.headerName}</option>)}</select></label><label>تعداد در صفحه <select value={pageSize} onChange={e=>{const size=Number(e.target.value);setPageSize(size);void run(1,size);}}><option value={10}>۱۰</option><option value={20}>۲۰</option><option value={50}>۵۰</option><option value={100}>۱۰۰</option><option value={200}>۲۰۰</option><option value={500}>۵۰۰</option><option value={-1}>همه</option></select></label><button className="area-secondary" disabled={exporting||busy} onClick={()=>void exportExcel()}><Download size={15}/>{exporting?"در حال آماده‌سازی...":"خروجی Excel"}</button><button className="area-secondary" disabled={!rows.length} onClick={()=>gridApi.current?.exportDataAsCsv({fileName:`${reportName}.csv`})}><Download size={15}/> CSV صفحه</button></div></div>
       {error&&<div className="area-alert error">{error}</div>}
       {busy&&<div className="area-loading">در حال دریافت اطلاعات گزارش...</div>}
-      {rows.length>0&&<><div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={rows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div><div className="portal-grid-pagination"><span>{total.toLocaleString("fa-IR")} ردیف | صفحه {page.toLocaleString("fa-IR")}</span>{pageSize!==-1&&<div><button className="area-secondary" disabled={page<=1||busy} onClick={()=>void run(page-1)}>قبلی</button><button className="area-secondary" disabled={page*pageSize>=total||busy} onClick={()=>void run(page+1)}>بعدی</button></div>}</div></>}
+      {rows.length>0&&<>{groupBy?<div className="report-grouped-results">{groupedRows.map(([value,items])=><details key={value} open><summary>{value} <span>{items.length.toLocaleString("fa-IR")} ردیف</span></summary><div className="area-table-wrap"><table className="area-table"><thead><tr>{columns.map(col=><th key={String(col.field)}>{col.headerName}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={index}>{columns.map(col=><td key={String(col.field)}>{String(row[String(col.field)]??"")}</td>)}</tr>)}</tbody></table></div></details>)}</div>:<div className="report-workspace-grid"><AgGridReact ref={gridRef} rowData={rows} columnDefs={columns} defaultColDef={{sortable:true,filter:true,resizable:true,floatingFilter:true}} theme={themeQuartz} enableRtl={true} animateRows={true} onGridReady={e=>{gridApi.current=e.api;}} onFirstDataRendered={e=>e.api.sizeColumnsToFit()}/></div>}<div className="portal-grid-pagination"><span>{total.toLocaleString("fa-IR")} ردیف | صفحه {page.toLocaleString("fa-IR")}</span>{pageSize!==-1&&<div><button className="area-secondary" disabled={page<=1||busy} onClick={()=>void run(page-1)}>قبلی</button><button className="area-secondary" disabled={page*pageSize>=total||busy} onClick={()=>void run(page+1)}>بعدی</button></div>}</div></>}
       {!busy&&rows.length===0&&!error&&<div className="area-empty">پس از انتخاب پارامترها، گزارش را اجرا کنید.</div>}
     </section>
   </section>;
