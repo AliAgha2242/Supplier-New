@@ -379,9 +379,19 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
       const latinDate=rawDate.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
       const dateDigits=latinDate.replace(/[^0-9]/g,"");
       const pickerValue=dateDigits.length===8
-        ? new DateObject({date:`${dateDigits.slice(0,4)}/${dateDigits.slice(4,6)}/${dateDigits.slice(6,8)}`,format:"YYYY/MM/DD",calendar:persian,locale:persian_fa})
+        ? new DateObject({
+            date:[Number(dateDigits.slice(0,4)),Number(dateDigits.slice(4,6)),Number(dateDigits.slice(6,8))],
+            calendar:persian,
+            locale:persian_fa
+          })
         : "";
-      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={pickerValue} onChange={date=>setValue(field.key,Array.isArray(date)?"":date?.format("YYYY/MM/DD")??"")} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
+      control=<DatePicker calendar={persian} locale={persian_fa} format="YYYY/MM/DD" value={pickerValue} onChange={date=>{
+        if(!date||Array.isArray(date)){setValue(field.key,"");return;}
+        const year=String(date.year).padStart(4,"0");
+        const month=String(date.month.number).padStart(2,"0");
+        const day=String(date.day).padStart(2,"0");
+        setValue(field.key,`${year}/${month}/${day}`);
+      }} inputClass="report-jalali-date" calendarPosition="bottom-right"/>;
     } else {
       control=<input type="text" value={filters[field.key]??""} placeholder={field.placeholder??"مقدار را وارد کنید"} onChange={e=>setValue(field.key,e.target.value)}/>;
     }
