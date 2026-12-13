@@ -5,6 +5,9 @@ using Microsoft.Extensions.Configuration;
 
 namespace Supplier.Infrastructure.Directory;
 
+public sealed record LegacyLookupOption(string Id, string Title);
+public sealed record LegacySupplierLookup(decimal? TaminKonandehSN, string? TaminKonandehDs);
+
 public sealed record LegacyUserSummary(
     decimal TaminKonandehLoginSN,
     decimal TaminKonandehSN,
@@ -52,7 +55,7 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
             "ForooshMojoodiKalaShoabMahanehNew", "RavandForooshNew",
             "AmalkardeKalaeeyMoshtariyan", "AmalkardeKalaeeyMoshtariyan_Address",
             "ForooshPakhshKala", "TaminMojoodiWebService", "TaminForooshWebService",
-            "ForooshKhalesMojoodi", "ForooshkhalesMojoodi", "ForooshWebService",
+            "ForooshkhalesMojoodi", "ForooshWebService",
             "TaghirNerkhWebService", "ForooshMojodi_Codegeneric", "VazyateEnghezayeKala",
             "ZamaneBeroozResani", "MojoodiTaminkonandeganParsdaroo", "ForooshTaminkonandehgan"
         };
@@ -132,6 +135,77 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
                     group.Where(x => x.TaminKonandehSN.HasValue)
                         .Select(x => x.TaminKonandehSN!.Value).Distinct().ToArray());
             }).ToArray();
+    }
+
+
+    public async Task<IReadOnlyList<LegacyLookupOption>> GetSuppliersAsync(
+        decimal supplierId, bool isDrug, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        var procedure = isDrug ? "GetTaminKonandeh_Daroo" : "GetTaminKonandeh";
+        var rows = await connection.QueryAsync<LegacySupplierLookup>(
+            new CommandDefinition(procedure, new { TaminKonandehSN = (decimal?)supplierId },
+                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+        return rows.OrderBy(row => row.TaminKonandehSN).Select(row => new LegacyLookupOption(
+            row.TaminKonandehSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
+            row.TaminKonandehDs ?? "")).ToArray();
+    }
+
+    public async Task<decimal?> GetUserBusinessUnitAsync(decimal loginId, CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT TOP (1) VahedeTejariSN
+            FROM dbo.Vw_wrpTaminKonandehLogin
+            WHERE TaminKonandehLoginSN = @LoginId;
+            """;
+        await using var connection = new SqlConnection(ConnectionString);
+        return await connection.QuerySingleOrDefaultAsync<decimal?>(
+            new CommandDefinition(sql, new { LoginId = loginId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<IReadOnlyList<LegacyLookupOption>> GetBranchesAsync(CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT VahedeTejariSN AS Id,
+                   REPLACE(VahedeTejariDs, N'ي', N'ی') AS Title
+            FROM dbo.Vw_wrpShoabeGhasem
+            ORDER BY VahedeTejariDs;
+            """;
+        await using var connection = new SqlConnection(ConnectionString);
+        var rows = await connection.QueryAsync<LegacyLookupOption>(
+            new CommandDefinition(sql, cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<LegacyLookupOption>> GetYearsAsync(CancellationToken cancellationToken)
+    {
+        const string sql = "SELECT SalCode AS Id, SalDs AS Title FROM dbo.rpSal ORDER BY SalCode DESC;";
+        await using var connection = new SqlConnection(ConnectionString);
+        var rows = await connection.QueryAsync<LegacyLookupOption>(
+            new CommandDefinition(sql, cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<LegacyLookupOption>> GetMonthsAsync(CancellationToken cancellationToken)
+    {
+        const string sql = "SELECT MahCode AS Id, MahDs AS Title FROM dbo.rpMah ORDER BY MahCode;";
+        await using var connection = new SqlConnection(ConnectionString);
+        var rows = await connection.QueryAsync<LegacyLookupOption>(
+            new CommandDefinition(sql, cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<LegacyLookupOption>> GetCustomerTypesAsync(CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT NoeAsnafSN AS Id, NoeAsnafDs AS Title
+            FROM dbo.Vw_wrpNoeAsnaf
+            ORDER BY NoeAsnafSN;
+            """;
+        await using var connection = new SqlConnection(ConnectionString);
+        var rows = await connection.QueryAsync<LegacyLookupOption>(
+            new CommandDefinition(sql, cancellationToken: cancellationToken));
+        return rows.AsList();
     }
 
     public async Task<bool> SetUserAccessGroupsAsync(

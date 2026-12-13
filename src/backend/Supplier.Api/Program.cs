@@ -80,6 +80,7 @@ auth.MapPost("/login", async (LoginRequest request, LegacyAuthService service,
         new(ClaimTypes.Name, user.TaminKonandehDs ?? user.UserName),
         new("TaminKonandehSN", user.TaminKonandehSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("TaminKonandehLoginSN", user.TaminKonandehLoginSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        new("VahedeTejariSN", user.VahedeTejariSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ""),
         new("IsAdmin", (user.IsAdmin ?? false).ToString())
     };
     if (user.IsAdmin == true) claims.Add(new Claim(ClaimTypes.Role, "admin"));
@@ -152,6 +153,30 @@ reports.MapGet("/lookups/products", async (
     return Results.Ok(products);
 });
 
+
+reports.MapGet("/lookups/suppliers", async (
+    HttpContext context, ClaimsPrincipal principal, LegacyDirectoryService directory,
+    CancellationToken cancellationToken) =>
+{
+    if (!decimal.TryParse(principal.FindFirstValue("TaminKonandehSN"),
+        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var supplierId))
+        return Results.Forbid();
+    var isDrug = bool.TryParse(context.Request.Query["isDrug"], out var drugFlag) && drugFlag;
+    return Results.Ok(await directory.GetSuppliersAsync(supplierId, isDrug, cancellationToken));
+}).RequireAuthorization();
+
+reports.MapGet("/lookups/branches", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetBranchesAsync(cancellationToken))).RequireAuthorization();
+
+reports.MapGet("/lookups/years", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetYearsAsync(cancellationToken))).RequireAuthorization();
+
+reports.MapGet("/lookups/months", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetMonthsAsync(cancellationToken))).RequireAuthorization();
+
+reports.MapGet("/lookups/customer-types", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+    Results.Ok(await directory.GetCustomerTypesAsync(cancellationToken))).RequireAuthorization();
+
 reports.MapGet("/{reportName}/data", async (
     string reportName, HttpContext context, ClaimsPrincipal principal,
     LegacyDirectoryService directory, LegacyReportService reportService,
@@ -177,13 +202,17 @@ reports.MapGet("/{reportName}/data", async (
     if (!LegacyReportService.Supports(reportName))
         return Results.Problem("اجرای این گزارش هنوز به API جدید منتقل نشده است.", statusCode: StatusCodes.Status501NotImplemented);
 
+    var defaultBusinessUnit = decimal.TryParse(principal.FindFirstValue("VahedeTejariSN"),
+        System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var defaultBranch)
+        ? defaultBranch
+        : await directory.GetUserBusinessUnitAsync(loginId, cancellationToken);
     var query = context.Request.Query;
     var page = int.TryParse(query["page"], out var requestedPage) ? Math.Max(1, requestedPage) : 1;
-    var pageSize = int.TryParse(query["pageSize"], out var requestedSize) ? Math.Clamp(requestedSize, 1, 500) : 100;
+    var pageSize = int.TryParse(query["pageSize"], out var requestedSize) ? (requestedSize == -1 ? int.MaxValue : Math.Clamp(requestedSize, 1, 500)) : 100;
     try
     {
         var result = await reportService.ExecuteAsync(
-            reportName, supplierId, loginId, isAdmin,
+            reportName, supplierId, loginId, defaultBusinessUnit, isAdmin,
             query["taminKonandehSNs"].ToString(), query["kalaSNs"].ToString(),
             query["vahedeTejariSNs"].ToString(), query["sals"].ToString(),
             query["mahs"].ToString(), int.TryParse(query["type"], out var reportType) ? reportType : null,
@@ -200,6 +229,13 @@ reports.MapGet("/{reportName}/data", async (
     catch (UnauthorizedAccessException ex)
     {
         return Results.Problem(ex.Message, statusCode: StatusCodes.Status403Forbidden);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Legacy report {ReportName} execution failed for user {UserName}.",
+            reportName, principal.FindFirstValue(ClaimTypes.NameIdentifier));
+        return Results.Problem("اجرای گزارش با خطای سرویس یا پایگاه داده مواجه شد. جزئیات خطا در گزارش رخدادهای سرور ثبت شده است.",
+            statusCode: StatusCodes.Status500InternalServerError);
     }
 });
 

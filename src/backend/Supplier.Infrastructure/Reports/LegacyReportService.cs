@@ -28,6 +28,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
             ["ForooshPakhshKala"] = "SP_ForooshPakhshKala",
             ["TaminMojoodiWebService"] = "SP_TaminMojoodiWebService",
             ["TaminForooshWebService"] = "SP_ForooshForTaminKonandeh_WS",
+            ["ForooshWebService"] = "SP_ForooshForTaminKonandeh_WS",
             ["TaghirNerkhWebService"] = "SP_TaghirNerkhWebService",
             ["ForooshkhalesMojoodi"] = "_rpSpG_GetForooshMojoodi_ForWS",
             ["AmalkardeKalaeeyMoshtariyan"] = "GetAmalkardeKalaeeyMoshtariyan_New"
@@ -68,6 +69,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         string reportName,
         decimal supplierId,
         decimal loginId,
+        decimal? defaultVahedeTejariSN,
         bool isAdmin,
         string? requestedSupplierIds,
         string? productIds,
@@ -102,12 +104,22 @@ public sealed class LegacyReportService(IConfiguration configuration)
         var supplierIds = await ResolveSupplierScopeAsync(
             connection, supplierId, isAdmin, requestedSupplierIds, cancellationToken);
 
+        var defaultStart = string.Equals(reportName, "RavandForooshNew", StringComparison.OrdinalIgnoreCase)
+            ? PersianMonthStart(DateTime.Today)
+            : PersianDate(DateTime.Today.AddDays(-30));
+        startDate = NormalizePersianDate(startDate, defaultStart);
+        endDate = NormalizePersianDate(endDate, PersianDate(DateTime.Today));
+        tarikh = NormalizePersianDate(tarikh, PersianDate(DateTime.Today.AddDays(-30)));
+
+        var selectedBusinessUnits = string.IsNullOrWhiteSpace(businessUnitIds) ? null : businessUnitIds;
+        var selectedProducts = string.IsNullOrWhiteSpace(productIds) ? null : productIds;
+        var selectedKalaNumbers = string.IsNullOrWhiteSpace(kalaNOs) ? null : kalaNOs;
         var parameters = new DynamicParameters();
         switch (reportName)
         {
             case "RavandForooshNew":
-                parameters.Add("KalaSN", productIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("KalaSN", selectedProducts);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
                 parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("FromDate", startDate);
                 parameters.Add("ToDate", endDate);
@@ -117,57 +129,58 @@ public sealed class LegacyReportService(IConfiguration configuration)
             case "ForooshMojoodiShoab":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("TaminKonandehLoginSN", loginId);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("VahedeTejariSN", string.IsNullOrWhiteSpace(businessUnitIds) ? defaultVahedeTejariSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) : businessUnitIds);
                 break;
             case "ForooshMojoodiKala":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("TaminKonandehLoginSN", loginId);
-                parameters.Add("KalaSN", productIds);
+                parameters.Add("KalaSN", selectedProducts);
                 break;
             case "ForooshMojoodiKalaShoab":
                 parameters.Add("TaminKonandeSN", supplierIds);
                 parameters.Add("TaminKonandehLoginSN", loginId);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
-                parameters.Add("KalaSN", productIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
+                parameters.Add("KalaSN", selectedProducts);
                 break;
             case "ForooshMojoodiKalaShoabMahanehNew":
                 parameters.Add("TaminKonandeSN", supplierIds);
-                parameters.Add("TaminKonandehLoginSN", loginId);
+                parameters.Add("TaminKonandehLoginSN", null);
                 parameters.Add("Sal", years);
                 parameters.Add("Mah", months);
-                parameters.Add("VahedeTejariSn", businessUnitIds);
+                parameters.Add("VahedeTejariSn", selectedBusinessUnits);
                 parameters.Add("Type", type);
                 break;
             case "ForooshMojodi_Codegeneric":
                 parameters.Add("TaminKonandeSN", supplierIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
-                parameters.Add("KalaLatinDS", productIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
+                parameters.Add("KalaLatinDS", selectedProducts);
                 parameters.Add("Type", typeShobe ?? 0);
                 parameters.Add("ShowType", typeMojoodi ?? 0);
                 break;
             case "VazyateEnghezayeKala":
                 parameters.Add("TaminKonandehSNs", supplierIds);
-                parameters.Add("KalaSNs", productIds);
-                parameters.Add("VahedeTejariSNs", businessUnitIds);
+                parameters.Add("KalaSNs", selectedProducts);
+                parameters.Add("VahedeTejariSNs", selectedBusinessUnits);
                 break;
             case "ForooshPakhshKala":
                 parameters.Add("TaminKonandehSN", supplierIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
-                parameters.Add("KalaSN", productIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
+                parameters.Add("KalaSN", selectedProducts);
                 parameters.Add("StartDate", startDate);
                 parameters.Add("EndDate", endDate);
                 break;
             case "TaminMojoodiWebService":
                 parameters.Add("TaminKonandehSN", supplierIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
                 parameters.Add("Tarikh", tarikh);
                 break;
             case "TaminForooshWebService":
+            case "ForooshWebService":
                 parameters.Add("TaminKonandehSN", supplierIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("VahedeTejariSN", selectedBusinessUnits);
                 parameters.Add("AzTarikh", startDate);
                 parameters.Add("TaTarikh", endDate);
-                parameters.Add("withoutMoshtariInfo", showWithCustomersInfo ?? false);
+                parameters.Add("withoutMoshtariInfo", string.Equals(reportName, "ForooshWebService", StringComparison.OrdinalIgnoreCase) || (showWithCustomersInfo ?? false));
                 break;
             case "TaghirNerkhWebService":
                 parameters.Add("TaminKonandehSN", supplierIds);
@@ -175,7 +188,8 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("TaTarikh", endDate);
                 break;
             case "ForooshkhalesMojoodi":
-                parameters.Add("TaminkonandehSn", decimal.TryParse(supplierIds.Split(',')[0], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var selectedSupplier) ? selectedSupplier : supplierId);
+                var firstSupplierId = supplierIds?.Split(',')[0] ?? string.Empty;
+                parameters.Add("TaminkonandehSn", decimal.TryParse(firstSupplierId, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var selectedSupplier) ? selectedSupplier : supplierId);
                 parameters.Add("Aztarikh", startDate);
                 parameters.Add("Tatarikh", endDate);
                 break;
@@ -185,8 +199,8 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("Sal", years);
                 parameters.Add("Mah", months);
                 parameters.Add("NoeAsnafSN", noeAsnafSNs);
-                parameters.Add("vahedeTejari", businessUnitIds);
-                parameters.Add("KalaNO", kalaNOs);
+                parameters.Add("vahedeTejari", selectedBusinessUnits);
+                parameters.Add("KalaNO", selectedKalaNumbers);
                 break;
         }
 
@@ -197,11 +211,37 @@ public sealed class LegacyReportService(IConfiguration configuration)
         var allRows = result.Select(row =>
             (IDictionary<string, object?>)(IDictionary<string, object>)row).ToList();
         var total = allRows.Count;
-        var rows = allRows.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
+        var offset = pageSize == int.MaxValue ? 0 : (page - 1) * pageSize;
+        var rows = allRows.Skip(offset).Take(pageSize).ToArray();
         return new LegacyReportPage(rows, total, page, pageSize);
     }
 
-    private static async Task<string> ResolveSupplierScopeAsync(
+    private static string NormalizePersianDate(string? value, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return fallback;
+        var normalized = value.Trim()
+            .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2').Replace('۳', '3').Replace('۴', '4')
+            .Replace('۵', '5').Replace('۶', '6').Replace('۷', '7').Replace('۸', '8').Replace('۹', '9')
+            .Replace('٠', '0').Replace('١', '1').Replace('٢', '2').Replace('٣', '3').Replace('٤', '4')
+            .Replace('٥', '5').Replace('٦', '6').Replace('٧', '7').Replace('٨', '8').Replace('٩', '9');
+        var digits = new string(normalized.Where(character => character >= '0' && character <= '9').ToArray());
+        return digits.Length == 8 ? digits : normalized.Replace("/", "").Replace("-", "");
+    }
+
+    private static string PersianDate(DateTime date)
+    {
+        var calendar = new System.Globalization.PersianCalendar();
+        return $"{calendar.GetYear(date):0000}{calendar.GetMonth(date):00}{calendar.GetDayOfMonth(date):00}";
+    }
+
+    private static string PersianMonthStart(DateTime date)
+    {
+        var calendar = new System.Globalization.PersianCalendar();
+        var firstDay = calendar.ToDateTime(calendar.GetYear(date), calendar.GetMonth(date), 1, 0, 0, 0, 0);
+        return PersianDate(firstDay);
+    }
+
+    private static async Task<string?> ResolveSupplierScopeAsync(
         SqlConnection connection,
         decimal supplierId,
         bool isAdmin,
@@ -209,7 +249,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         CancellationToken cancellationToken)
     {
         if (isAdmin)
-            return string.IsNullOrWhiteSpace(requestedSupplierIds) ? string.Empty : requestedSupplierIds;
+            return string.IsNullOrWhiteSpace(requestedSupplierIds) ? null : requestedSupplierIds;
 
         var permitted = (await connection.QueryAsync<decimal>(
             new CommandDefinition("GetTaminKonandeh",
