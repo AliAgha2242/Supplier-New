@@ -193,3 +193,6 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 
 .report-filter-field .rmdp-container{width:100%}
 .report-filter-field .report-jalali-date{width:100%;min-height:40px;border:1px solid var(--border,#e5e8ef);border-radius:9px;background:var(--surface,#fff);color:var(--text,#20243a);padding:8px 10px;font:inherit;font-size:11px;outline:none}
+
+
+.report-grid-count{margin-top:10px;font-size:10px;color:var(--muted,#8992a4);text-align:left}
