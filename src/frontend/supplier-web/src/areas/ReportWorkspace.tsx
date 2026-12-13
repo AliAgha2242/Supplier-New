@@ -51,7 +51,7 @@ const reportFields: Record<string,Field[]> = {
   AmalkardeKalaeeyMoshtariyan:[
     suppliers,branches,years,months,
     {key:"noeAsnafSNs",label:"نوع صنف",kind:"classes",multiple:true},
-    {...products,byKalaNo:true}
+    {...products,key:"kalaNOs",label:"کالا",byKalaNo:true}
   ],
   AmalkardeKalaeeyMoshtariyan_Address:[
     suppliers,branches,years,months,
@@ -65,14 +65,15 @@ const reportFields: Record<string,Field[]> = {
   ],
   ForooshMojodi_Codegeneric:[
     {...suppliers,drug:true},branches,
-    {key:"kalaNOs",label:"کد کالا / کد ژنریک",kind:"text"},
+    {key:"kalaSNs",label:"کد کالا / کد ژنریک",kind:"text"},
     {key:"typeShobe",label:"سطح نمایش",kind:"radio",options:[{value:"0",label:"سطح شرکت"},{value:"1",label:"سطح مراکز توزیع"}]},
     {key:"typeMojoodi",label:"نوع اطلاعات",kind:"radio",options:[{value:"0",label:"همه"},{value:"1",label:"فقط دارای موجودی یا فروش"}]}
   ],
   VazyateEnghezayeKala:[suppliers,{...products,byKalaNo:true},branches],
   ForooshPakhshKala:[suppliers,branches,products,...dateRange],
   TaminMojoodiWebService:[suppliers,branches,{key:"tarikh",label:"تاریخ",kind:"date",placeholder:"تاریخ شمسی"}],
-  TaminForooshWebService:[suppliers,branches,...dateRange,{key:"showWithCustomersInfo",label:"نمایش اطلاعات مشتریان",kind:"check"}],
+  TaminForooshWebService:[suppliers,branches,...dateRange],
+  ForooshWebService:[suppliers,branches,...dateRange],
   TaghirNerkhWebService:[suppliers,...dateRange],
   ForooshkhalesMojoodi:[{...suppliers,multiple:false},...dateRange],
   ForooshKhalesMojoodi:[{...suppliers,multiple:false},...dateRange],
@@ -137,6 +138,22 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     void loadProducts();
     return ()=>{active=false;};
   },[filters.taminKonandehSNs,reportName]);
+
+
+  useEffect(()=>{
+    const supplierOptions=lookups.suppliers??[];
+    if(supplierOptions.length&&!filters.taminKonandehSNs&&reportName!=="ForooshMojoodiShoab"&&fields.some(f=>f.kind==="suppliers")){
+      setValue("taminKonandehSNs",supplierOptions[0].id);
+    }
+    const persianYear=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric"}).format(new Date());
+    const persianMonth=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{month:"numeric"}).format(new Date());
+    if((lookups.years??[]).some(x=>x.id===persianYear)&&!filters.sals)setValue("sals",persianYear);
+    if((lookups.months??[]).some(x=>x.id===persianMonth)&&!filters.mahs)setValue("mahs",persianMonth);
+    const jalali=(date:Date)=>new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date).replaceAll("/","");
+    if(fields.some(f=>f.key==="startDate")&&!filters.startDate)setValue("startDate",jalali(new Date(Date.now()-30*86400000)));
+    if(fields.some(f=>f.key==="endDate")&&!filters.endDate)setValue("endDate",jalali(new Date()));
+    if(fields.some(f=>f.key==="tarikh")&&!filters.tarikh)setValue("tarikh",jalali(new Date(Date.now()-30*86400000)));
+  },[lookups,reportName]);
 
   const setValue=(key:string,value:string)=>setFilters(old=>({...old,[key]:value}));
   const run=async(targetPage=1)=>{
