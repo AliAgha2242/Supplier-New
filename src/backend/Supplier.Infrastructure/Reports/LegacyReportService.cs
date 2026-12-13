@@ -17,10 +17,25 @@ public sealed class LegacyReportService(IConfiguration configuration)
             ["ForooshMojoodiShoab"] = "wrpSPR_AmalkardeShoabTaminKonandehKhas_NEW2",
             ["ForooshMojoodiKala"] = "wrpSPR_AmalkardeShoabTaminKonandehKhasKala2",
             ["ForooshMojoodiKalaShoab"] = "wrpSPR_AmalkardeTaminKonandehKhas_NEW2",
-            ["ForooshMojoodiKalaShoabMahanehNew"] = "GetAmareChardahMahaneh2"
+            ["ForooshMojoodiKalaShoabMahanehNew"] = "GetAmareChardahMahaneh2",
+            ["ForooshMojodi_Codegeneric"] = "wrpSPR_ForooshMojodi_Codegeneric",
+            ["VazyateEnghezayeKala"] = "SPG_VazyateEnghezayeKala",
+            ["ForooshPakhshKala"] = "SP_ForooshPakhshKala",
+            ["TaminMojoodiWebService"] = "SP_TaminMojoodiWebService",
+            ["TaminForooshWebService"] = "SP_ForooshForTaminKonandeh_WS",
+            ["TaghirNerkhWebService"] = "SP_TaghirNerkhWebService",
+            ["ForooshkhalesMojoodi"] = "_rpSpG_GetForooshMojoodi_ForWS",
+            ["AmalkardeKalaeeyMoshtariyan"] = "GetAmalkardeKalaeeyMoshtariyan_New"
         };
 
-    public static bool Supports(string reportName) => Procedures.ContainsKey(reportName);
+    private static readonly IReadOnlyDictionary<string, string> TextQueries =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ZamaneBeroozResani"] = "SELECT * FROM Vw_TimeRecord ORDER BY CAST(REPLACE(LastDate, '/', '') AS int) DESC, CAST(REPLACE(LastTime, ':', '') AS int) DESC",
+            ["MojoodiTaminkonandeganParsdaroo"] = "SELECT * FROM tblMojoodiParsDaroo"
+        };
+
+    public static bool Supports(string reportName) => Procedures.ContainsKey(reportName) || TextQueries.ContainsKey(reportName);
 
     public async Task<LegacyReportPage> ExecuteAsync(
         string reportName,
@@ -33,11 +48,20 @@ public sealed class LegacyReportService(IConfiguration configuration)
         string? years,
         string? months,
         int? type,
+        string? startDate,
+        string? endDate,
+        int? typeShobe,
+        int? typeMojoodi,
+        bool? showWithCustomersInfo,
+        string? noeAsnafSNs,
+        string? kalaNOs,
+        string? tarikh,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
     {
-        if (!Procedures.TryGetValue(reportName, out var procedure))
+        var isProcedure = Procedures.TryGetValue(reportName, out var procedure);
+        if (!isProcedure && !TextQueries.TryGetValue(reportName, out procedure))
             throw new KeyNotFoundException("اجرای این گزارش هنوز به API جدید منتقل نشده است.");
 
         await using var connection = new SqlConnection(ConnectionString);
@@ -66,10 +90,52 @@ public sealed class LegacyReportService(IConfiguration configuration)
                 parameters.Add("VahedeTejariSn", businessUnitIds);
                 parameters.Add("Type", type);
                 break;
+            case "ForooshMojodi_Codegeneric":
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("KalaLatinDS", productIds);
+                parameters.Add("Type", typeShobe ?? 0);
+                parameters.Add("ShowType", typeMojoodi ?? 0);
+                break;
+            case "VazyateEnghezayeKala":
+                parameters.Add("KalaSNs", productIds);
+                parameters.Add("VahedeTejariSNs", businessUnitIds);
+                break;
+            case "ForooshPakhshKala":
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("KalaSN", productIds);
+                parameters.Add("StartDate", startDate);
+                parameters.Add("EndDate", endDate);
+                break;
+            case "TaminMojoodiWebService":
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("Tarikh", tarikh);
+                break;
+            case "TaminForooshWebService":
+                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("AzTarikh", startDate);
+                parameters.Add("TaTarikh", endDate);
+                parameters.Add("withoutMoshtariInfo", showWithCustomersInfo ?? false);
+                break;
+            case "TaghirNerkhWebService":
+                parameters.Add("AzTarikh", startDate);
+                parameters.Add("TaTarikh", endDate);
+                break;
+            case "ForooshkhalesMojoodi":
+                parameters.Add("TaminkonandehSn", decimal.TryParse(supplierIds.Split(',')[0], out var firstSupplier) ? firstSupplier : supplierId);
+                parameters.Add("Aztarikh", startDate);
+                parameters.Add("Tatarikh", endDate);
+                break;
+            case "AmalkardeKalaeeyMoshtariyan":
+                parameters.Add("Sal", years);
+                parameters.Add("Mah", months);
+                parameters.Add("NoeAsnafSN", noeAsnafSNs);
+                parameters.Add("vahedeTejari", businessUnitIds);
+                parameters.Add("KalaNO", kalaNOs);
+                break;
         }
 
         var result = await connection.QueryAsync(
-            new CommandDefinition(procedure, parameters, commandType: System.Data.CommandType.StoredProcedure,
+            new CommandDefinition(procedure, parameters, commandType: isProcedure ? System.Data.CommandType.StoredProcedure : System.Data.CommandType.Text,
                 commandTimeout: 500, cancellationToken: cancellationToken));
 
         var allRows = result.Select(row =>
