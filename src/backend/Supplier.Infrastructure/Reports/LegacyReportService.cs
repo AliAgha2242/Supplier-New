@@ -67,6 +67,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         string reportName,
         decimal supplierId,
         decimal loginId,
+        decimal? defaultVahedeTejariSN,
         bool isAdmin,
         string? requestedSupplierIds,
         string? productIds,
@@ -106,7 +107,7 @@ public sealed class LegacyReportService(IConfiguration configuration)
         {
             case "RavandForooshNew":
                 parameters.Add("KalaSN", productIds);
-                parameters.Add("VahedeTejariSN", businessUnitIds);
+                parameters.Add("VahedeTejariSN", string.IsNullOrWhiteSpace(businessUnitIds) ? defaultVahedeTejariSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) : businessUnitIds);
                 parameters.Add("TaminKonandehSN", supplierIds);
                 parameters.Add("FromDate", startDate);
                 parameters.Add("ToDate", endDate);
