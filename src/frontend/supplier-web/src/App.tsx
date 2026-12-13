@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Command, LogIn } from "lucide-react";
+import { AllCommunityModule, ModuleRegistry } from "ag-grid-community";
+ModuleRegistry.registerModules([AllCommunityModule]);
 import AdminArea from "./areas/AdminArea";
 import PortalArea from "./areas/PortalArea";
 import "./areas/areas.css";
