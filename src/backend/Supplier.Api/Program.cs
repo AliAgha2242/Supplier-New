@@ -46,7 +46,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();
 app.MapHealthChecks("/health");
-app.MapGet("/", () => Results.Ok(new { name = "Supplier API", version = "1.1.0", status = "running" }))
+app.MapGet("/", () => Results.Ok(new { name = "Supplier API", version = "1.2.0", status = "running" }))
     .WithTags("System");
 
 var auth = app.MapGroup("/api/auth").WithTags("Authentication");
@@ -139,7 +139,21 @@ admin.MapGet("/users", async (LegacyDirectoryService directory, CancellationToke
 admin.MapGet("/access-groups", async (LegacyDirectoryService directory, CancellationToken cancellationToken) =>
     Results.Ok(await directory.GetAccessGroupsAsync(cancellationToken)));
 
+admin.MapPut("/users/{taminKonandehSN}/access-groups", async (
+    decimal taminKonandehSN, AccessGroupAssignmentRequest request,
+    LegacyDirectoryService directory, CancellationToken cancellationToken) =>
+{
+    if (taminKonandehSN <= 0 || request.GroupIds is null || request.GroupIds.Any(id => id <= 0))
+        return Results.BadRequest(new { message = "شناسه تأمین‌کننده یا گروه دسترسی نامعتبر است." });
+
+    var saved = await directory.SetUserAccessGroupsAsync(taminKonandehSN, request.GroupIds, cancellationToken);
+    return saved
+        ? Results.NoContent()
+        : Results.NotFound(new { message = "تأمین‌کننده یا یکی از گروه‌های انتخاب‌شده پیدا نشد." });
+});
+
 app.Run();
 
 public sealed record LoginRequest(string UserName, string Password);
+public sealed record AccessGroupAssignmentRequest(IReadOnlyList<decimal> GroupIds);
 public partial class Program { }
