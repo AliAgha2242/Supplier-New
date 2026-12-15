@@ -400,7 +400,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
     </>:<>
       <header className="report-workspace-head">
         <button className="area-secondary" onClick={onBack}><ArrowRight size={16}/> بازگشت به فهرست گزارش‌ها</button>
-        <div><span>محیط اجرای گزارش</span><h2><FileText size={22}/>{title}</h2><small dir="ltr">{reportName}</small></div>
+        <div className="report-workspace-brand"><img className="report-brand-logo" src="/assets/qasem-watermark.webp" alt="نشان قاسم ایران"/><span>محیط اجرای گزارش</span><h2><FileText size={22}/>{title}</h2><small dir="ltr">{reportName}</small></div>
         <button className="area-secondary" onClick={()=>{setFilters({});setRows([]);setTotal(0);setError("");}}><RefreshCw size={15}/> پاک‌کردن فیلترها</button>
       </header>
       <section className="area-panel report-filter-panel">
