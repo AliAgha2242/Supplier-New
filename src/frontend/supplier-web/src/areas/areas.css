@@ -828,3 +828,100 @@ html body .report-workspace.report-result-only>*{
 }
 /* Minoo logo: Wikimedia Commons Minoo.svg, CC BY-SA 4.0, Taherpartow.
    https://commons.wikimedia.org/wiki/File:Minoo.svg */
+
+
+/* Final report polish requested from the desktop screenshot:
+   stronger Qasem watermark, centered report canvas and 10% softer whites. */
+
+/* Login: make the Qasem watermark exactly 20% more visible than the previous 0.10 opacity. */
+.area-auth::before{
+  opacity:.12!important;
+}
+
+/* The report background artwork should occupy about 80% of the report content
+   area (not the reserved sidebar width), centered behind the grid. */
+html body .report-workspace.report-result-only{
+  box-sizing:border-box!important;
+  margin-inline:auto!important;
+  background:#d1d6ca!important;
+}
+html body .report-workspace.report-result-only::before{
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  background-position:center center!important;
+  background-size:80% auto!important;
+  background-repeat:no-repeat!important;
+  opacity:.48!important;
+  filter:saturate(1.35) contrast(1.2)!important;
+}
+
+/* Keep the grid centered in the available report canvas, filling its width
+   and remaining height beneath the report title. */
+html body .report-workspace.report-result-only .report-workspace-grid.report-result-grid{
+  box-sizing:border-box!important;
+  position:relative!important;
+  align-self:stretch!important;
+  width:100%!important;
+  max-width:none!important;
+  margin-inline:auto!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  flex:1 1 0%!important;
+  min-width:0!important;
+  min-height:0!important;
+}
+html body .report-workspace.report-result-only .report-result-title{
+  width:100%!important;
+  box-sizing:border-box!important;
+  margin-inline:auto!important;
+}
+
+/* Reduce the near-white appearance of every report surface by roughly 10%,
+   while preserving readable dark text and the alternating row treatment. */
+html body .report-workspace.report-result-only{
+  color:#303a2b!important;
+}
+html body .report-result-grid{
+  --ag-background-color:#d1d6ca!important;
+  --ag-foreground-color:#303a2b!important;
+  --ag-header-background-color:#c1c9b5!important;
+  --ag-header-foreground-color:#303a2b!important;
+  --ag-border-color:#b6c0aa!important;
+  --ag-row-hover-color:#cbd6bd!important;
+  --ag-odd-row-background-color:transparent!important;
+}
+html body .report-result-grid .ag-header,
+html body .report-result-grid .ag-header-viewport,
+html body .report-result-grid .ag-header-container{
+  background:#c1c9b5!important;
+}
+html body .report-result-grid .ag-row.report-row-cream .ag-cell{
+  background:#e1ddcf!important;
+  color:#303a2b!important;
+}
+html body .report-result-grid .ag-row.report-row-gray .ag-cell{
+  background:#ced3ca!important;
+  color:#303a2b!important;
+}
+html body .report-result-grid .ag-row:not(.report-sum-row):hover .ag-cell{
+  background:#cbd6bd!important;
+}
+html body .report-result-grid .ag-row.report-sum-row .ag-cell{
+  background:#c5d3b3!important;
+  color:#304323!important;
+}
+html body .report-result-grid .ag-paging-panel{
+  background:#cbd2c2!important;
+  color:#303a2b!important;
+  border-color:#b6c0aa!important;
+}
+@media(max-width:700px){
+  html body .report-workspace.report-result-only::before{
+    background-size:90% auto!important;
+    opacity:.30!important;
+  }
+  html body .report-result-grid{
+    --ag-header-background-color:#c1c9b5!important;
+  }
+}
