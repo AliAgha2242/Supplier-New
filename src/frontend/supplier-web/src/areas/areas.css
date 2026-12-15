@@ -686,3 +686,91 @@ body{background:#f0f3e9;color:#263321}
 @media(max-width:850px){
   .area-sidebar-products{flex-basis:120px;min-height:120px}
 }
+
+
+/* Final readability pass: report tabs stay in a light sage/cream palette,
+   regardless of the portal's dark-mode preference. */
+html body .report-workspace.report-result-only{
+  background:#e8eddf!important;
+  color:#34412e!important;
+}
+html body .report-workspace.report-result-only .report-result-title h2{
+  color:#34412e!important;
+}
+html body .report-workspace.report-result-only::before{
+  opacity:.34!important;
+  filter:saturate(1.3) contrast(1.2)!important;
+  background-size:min(48vw,580px)!important;
+}
+html body .report-result-grid{
+  --ag-background-color:#e8eddf!important;
+  --ag-foreground-color:#34412e!important;
+  --ag-header-background-color:#d6dfc9!important;
+  --ag-header-foreground-color:#34412e!important;
+  --ag-border-color:#c5d0b8!important;
+  --ag-row-hover-color:#dce7cf!important;
+  --ag-odd-row-background-color:transparent!important;
+}
+html body .report-result-grid .ag-header-cell,
+html body .report-result-grid .ag-header-group-cell,
+html body .report-result-grid .ag-paging-panel{
+  color:#34412e!important;
+}
+html body .report-result-grid .ag-row.report-row-cream .ag-cell{
+  background:#faf6e8!important;color:#3d4636!important;
+}
+html body .report-result-grid .ag-row.report-row-gray .ag-cell{
+  background:#e5eae1!important;color:#3d4636!important;
+}
+html body .report-result-grid .ag-row:not(.report-sum-row):hover .ag-cell{
+  background:#dce8ce!important;
+}
+html body .report-result-grid .ag-row.report-sum-row .ag-cell{
+  background:#d8e6c8!important;color:#334b27!important;font-weight:800;
+}
+
+/* Let the standalone result grid use every pixel below its title bar. */
+html body .report-workspace.report-result-only{
+  display:flex!important;
+  flex-direction:column!important;
+  height:100dvh!important;
+  min-height:100dvh!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+}
+html body .report-workspace.report-result-only .report-workspace-grid.report-result-grid{
+  display:flex!important;
+  flex:1 1 0%!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  align-self:stretch!important;
+}
+html body .report-result-grid .ag-root-wrapper,
+html body .report-result-grid .ag-root-wrapper-body,
+html body .report-result-grid .ag-root,
+html body .report-result-grid .ag-layout-normal,
+html body .report-result-grid .ag-layout-auto-height{
+  flex:1 1 auto!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+}
+html body .report-result-grid .ag-body,
+html body .report-result-grid .ag-body-viewport,
+html body .report-result-grid .ag-center-cols-viewport{
+  min-height:0!important;
+}
+
+/* Keep the Minoo product panel at the bottom, below the report menu. */
+.area-sidebar-products{margin-top:auto!important;flex:0 0 174px}
+.area-sidebar-foot{margin-top:14px!important;flex:0 0 auto}
+@media(max-height:700px){
+  .area-sidebar-products{flex-basis:132px;min-height:132px}
+}
+@media(max-width:850px){
+  .area-sidebar-products{flex-basis:120px;min-height:120px}
+}
