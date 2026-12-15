@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Command, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { AllCommunityModule, ModuleRegistry } from "ag-grid-community";
 ModuleRegistry.registerModules([AllCommunityModule]);
 import AdminArea from "./areas/AdminArea";
@@ -154,7 +154,7 @@ export default function App() {
 
   return <div className="area-auth">
     <form className="area-auth-card" onSubmit={login}>
-      <div className="area-logo"><Command size={24}/></div>
+      <div className="area-logo"><img src="/assets/qasem-watermark.webp" alt="نشان قاسم ایران"/></div>
       <span className="area-eyebrow">سامانه مدیریت تأمین</span>
       <h1>ورود به سامانه</h1>
       <p>برای ادامه، نام کاربری و کلمه عبور خود را وارد کنید.</p>
