@@ -408,3 +408,87 @@ body{background:#f0f3e9;color:#263321}
 
 .area-shell{background:rgba(240,243,233,.82)}
 .area-main{background:transparent}
+
+
+/* Report result finish: visible Qasem watermark, alternating rows and true viewport fit */
+.report-workspace.report-result-only{
+  isolation:isolate;
+  background:rgba(240,243,233,.92)!important;
+}
+.report-workspace.report-result-only::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background-image:url('/assets/qasem-watermark.webp');
+  background-repeat:no-repeat;
+  background-position:clamp(12px,5vw,76px) 52%;
+  background-size:min(42vw,520px);
+  opacity:.16;
+}
+.report-workspace.report-result-only>*{position:relative;z-index:1}
+.report-result-only .report-workspace-grid.report-result-grid{
+  flex:1 1 0;
+  min-height:0;
+  height:calc(100dvh - 78px)!important;
+  max-height:none;
+}
+.report-result-grid,
+.report-result-grid .ag-root-wrapper,
+.report-result-grid .ag-root,
+.report-result-grid .ag-layout-normal{
+  min-height:0;
+  height:100%!important;
+}
+.report-result-grid{
+  --ag-background-color:transparent;
+  --ag-odd-row-background-color:transparent;
+  --ag-header-background-color:rgba(231,237,220,.94);
+  --ag-row-hover-color:rgba(220,232,203,.94);
+  --ag-border-color:#dfe7d4;
+}
+.report-result-grid .ag-body-viewport,
+.report-result-grid .ag-center-cols-viewport,
+.report-result-grid .ag-center-cols-container,
+.report-result-grid .ag-center-cols-clipper{
+  background:transparent!important;
+}
+.report-result-grid .ag-row.report-row-cream .ag-cell{
+  background:rgba(250,246,232,.84)!important;
+}
+.report-result-grid .ag-row.report-row-gray .ag-cell{
+  background:rgba(232,237,233,.86)!important;
+}
+.report-result-grid .ag-row:not(.report-sum-row):hover .ag-cell{
+  background:rgba(216,230,197,.96)!important;
+}
+.report-result-grid .ag-row.report-sum-row .ag-cell{
+  background:rgba(221,235,202,.97)!important;
+  color:#344c22;
+  font-weight:800;
+}
+.report-result-grid .ag-header{
+  border-bottom:1px solid #d5dfc8;
+}
+:root[data-theme=dark] .report-workspace.report-result-only{
+  background:rgba(23,31,22,.95)!important;
+}
+:root[data-theme=dark] .report-workspace.report-result-only::before{opacity:.08}
+:root[data-theme=dark] .report-result-grid{
+  --ag-header-background-color:rgba(47,60,40,.96);
+  --ag-border-color:#394832;
+  --ag-row-hover-color:rgba(66,86,49,.92);
+}
+:root[data-theme=dark] .report-result-grid .ag-row.report-row-cream .ag-cell{background:rgba(49,59,43,.86)!important}
+:root[data-theme=dark] .report-result-grid .ag-row.report-row-gray .ag-cell{background:rgba(39,49,39,.9)!important}
+:root[data-theme=dark] .report-result-grid .ag-row.report-sum-row .ag-cell{background:rgba(59,79,43,.96)!important;color:#edf3e6}
+@media(max-width:650px){
+  .report-workspace.report-result-only::before{background-position:8px 55%;background-size:70vw;opacity:.09}
+  .report-result-only .report-workspace-grid.report-result-grid{height:calc(100dvh - 64px)!important}
+}
+
+/* Keep the brand watermark above the page background but below app content. */
+#root{position:relative;isolation:isolate}
+#root::before{z-index:0!important}
+#root>*{position:relative;z-index:1}
