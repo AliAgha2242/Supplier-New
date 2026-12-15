@@ -107,3 +107,8 @@ body{background:var(--surface-2);color:var(--text)}
 @media(max-width:900px){#root::before{background-position:10% 70%;background-size:230px;opacity:.07}}
 
 /* Minoo.svg logo: Taherpartow, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Minoo.svg */
+
+/* Keep the brand watermark above the page background but below app content. */
+#root{position:relative;isolation:isolate}
+#root::before{z-index:0!important}
+#root>*{position:relative;z-index:1}
