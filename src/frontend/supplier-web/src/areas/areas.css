@@ -585,3 +585,104 @@ body{background:#f0f3e9;color:#263321}
   .area-logo{width:62px!important;height:62px!important}
   .report-brand-logo{width:46px;height:46px}
 }
+
+
+/* Brighter Minoo palette: soften the dark report mode without turning it white. */
+:root[data-theme=dark] .report-workspace.report-result-only{
+  background:#e5eadc!important;
+  color:#33412d;
+}
+:root[data-theme=dark] .report-workspace.report-result-only .report-result-title h2{color:#33412d}
+:root[data-theme=dark] .report-workspace.report-result-only::before{
+  filter:none!important;
+  opacity:.24!important;
+}
+:root[data-theme=dark] .report-result-grid{
+  --ag-background-color:#e9ecdf;
+  --ag-foreground-color:#34412e;
+  --ag-header-background-color:#d6dfc9;
+  --ag-header-foreground-color:#34412e;
+  --ag-border-color:#c8d2bc;
+  --ag-row-hover-color:#dce7cf;
+  --ag-odd-row-background-color:transparent;
+}
+:root[data-theme=dark] .report-result-grid .ag-row.report-row-cream .ag-cell{
+  background:rgba(250,246,232,.98)!important;color:#3d4636;
+}
+:root[data-theme=dark] .report-result-grid .ag-row.report-row-gray .ag-cell{
+  background:rgba(229,234,225,.98)!important;color:#3d4636;
+}
+:root[data-theme=dark] .report-result-grid .ag-row.report-sum-row .ag-cell{
+  background:#d8e6c8!important;color:#334b27;
+}
+:root[data-theme=dark] .report-result-grid .ag-header-cell,
+:root[data-theme=dark] .report-result-grid .ag-header-group-cell{color:#34412e}
+:root[data-theme=dark] .report-result-grid .ag-paging-panel{background:#e2e8d8;color:#34412e;border-color:#c8d2bc}
+
+/* The report grid grows to the complete remaining desktop viewport height. */
+.report-workspace.report-result-only{background:#e9eddf}
+.report-result-only .report-workspace-grid.report-result-grid{
+  flex:1 1 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  align-self:stretch;
+}
+.report-result-grid .ag-root-wrapper,
+.report-result-grid .ag-root,
+.report-result-grid .ag-layout-normal,
+.report-result-grid .ag-layout-auto-height,
+.report-result-grid .ag-root-wrapper-body{
+  height:100%!important;
+  min-height:100%!important;
+}
+.report-result-grid .ag-body,
+.report-result-grid .ag-body-viewport,
+.report-result-grid .ag-center-cols-viewport{
+  min-height:0!important;
+}
+
+/* Decorative product showcase stays at the bottom of the RTL sidebar, below navigation. */
+.area-sidebar{position:relative;overflow:hidden}
+.area-sidebar-products{
+  position:relative;
+  flex:0 0 174px;
+  min-height:174px;
+  margin:16px 2px 0;
+  padding:12px 10px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  gap:4px;
+  border:1px solid #dfe6d2;
+  border-radius:16px;
+  background-color:#f1f3e8;
+  background-image:
+    linear-gradient(180deg,rgba(241,243,232,.02) 0%,rgba(241,243,232,.08) 45%,rgba(241,243,232,.96) 83%),
+    url('https://cartmart.ca/cdn/shop/files/3_8ebda32a-96b4-49a0-a2c4-8b948dffc569.jpg?v=1754775162&width=1445'),
+    url('https://cdn.salla.sa/jGbEB/a2af7494-c9cd-479d-aeb2-621f6a1a569d-1000x1000-YzPhHSdUQPuXG1dnhtKecnzTyef7nLmtHJyx7Dws.png'),
+    url('https://baranmarket.com/cdn/shop/files/minoo-wafer-with-banana-flavor-12pcs-x-8-75g-limolin-grocery_1024x1024.jpg?v=1756740541');
+  background-repeat:no-repeat;
+  background-size:100% 100%,45% auto,38% auto,37% auto;
+  background-position:center,8% 13%,92% 20%,50% 30%;
+}
+.area-sidebar-products>span{
+  position:relative;z-index:1;
+  color:#405b27;font-size:12px;font-weight:900;
+  text-shadow:0 1px 5px #f4f5ed;
+}
+.area-sidebar-products>small{
+  position:relative;z-index:1;
+  color:#6d7b5d;font-size:10px;
+}
+:root[data-theme=dark] .area-sidebar-products{
+  background-color:#dfe7d2;border-color:#c8d5b9;
+  filter:none;
+}
+@media(max-height:650px){
+  .area-sidebar-products{flex-basis:128px;min-height:128px;margin-top:8px}
+}
+@media(max-width:850px){
+  .area-sidebar-products{flex-basis:120px;min-height:120px}
+}
