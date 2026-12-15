@@ -373,3 +373,35 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 .portal-report-group>header h3{margin:0;color:var(--text,#20243a);font-size:16px;font-weight:800}
 .portal-report-group>header span{color:var(--muted,#8992a4);font-size:12px}
 .portal-report-group .portal-report-grid{margin:0}
+
+
+/* Shared Minoo / Qasem visual language for admin, portal and reports */
+:root{--m-green:#557b22;--m-green-dark:#34551b;--m-cream:#f2f5e9;--m-border:#dfe7d4}
+body{background:#f0f3e9;color:#263321}
+#root{isolation:isolate;min-height:100vh}
+#root::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url('/assets/qasem-watermark.webp');background-repeat:no-repeat;background-position:17% 53%;background-size:min(34vw,390px);opacity:.105}
+.area-auth{background:radial-gradient(circle at 15% 15%,#e5edcf,transparent 38%),linear-gradient(135deg,#f5f7ef,#eaf0df)}
+.area-auth-card,.area-panel,.area-modal,.portal-report,.portal-settings{background:rgba(251,252,247,.94);border-color:#dfe7d4;box-shadow:0 12px 32px rgba(48,72,26,.08)}
+.area-logo,.area-brand>span{background-color:#edf4df;color:#557b22}
+.area-logo,.area-brand>span{background-image:url('https://upload.wikimedia.org/wikipedia/commons/a/a3/Minoo.svg');background-repeat:no-repeat;background-position:center;background-size:contain}
+.area-logo svg,.area-brand>span svg{display:none}
+.area-sidebar{background:rgba(248,250,242,.96);border-left-color:#dfe7d4}
+.area-topbar{background:rgba(251,252,247,.95);border-bottom-color:#dfe7d4}
+.area-intro span,.area-eyebrow{color:#557b22}
+.area-intro>strong{color:#4d711e;background:#e8f0d9}
+.area-primary{background:#557b22;color:#fff}
+.area-primary:hover{background:#45651d}
+.area-secondary,.area-logout,.area-icon-btn{background:#f4f7ed;border-color:#dfe7d4;color:#53634a}
+.area-nav.active{background:#e8f0d9;color:#4d711e}
+.area-small-btn{border-color:#d4e1c4;background:#edf4df;color:#4d711e}
+.area-group-title{color:#557b22}
+.portal-report:hover,.portal-report.selected{border-color:#9bb976;background:#f5f8ee}
+.portal-settings{backdrop-filter:blur(16px)}
+.area-table th{background:#edf2e5;color:#66745b}
+.area-table td{border-color:#e7ecdf;color:#53634a}
+.area-status.on{color:#34764b;background:#e6f2e4}
+.area-status.off{color:#986d26;background:#f8f0df}
+:root[data-theme=dark] body,:root[data-theme=dark] .area-shell{background:#171f16;color:#edf3e6}
+:root[data-theme=dark] .area-sidebar,:root[data-theme=dark] .area-topbar,:root[data-theme=dark] .area-auth-card,:root[data-theme=dark] .area-panel,:root[data-theme=dark] .area-modal,:root[data-theme=dark] .portal-report,:root[data-theme=dark] .portal-settings{background:rgba(32,41,29,.96);border-color:#394832}
+:root[data-theme=dark] .area-nav.active{background:#334426;color:#b9d88b}
+@media(max-width:900px){#root::before{background-position:10% 70%;background-size:230px;opacity:.07}}
