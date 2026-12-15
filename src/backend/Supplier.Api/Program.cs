@@ -80,7 +80,7 @@ auth.MapPost("/login", async (LoginRequest request, LegacyAuthService service,
         new(ClaimTypes.Name, user.TaminKonandehDs ?? user.UserName),
         new("TaminKonandehSN", user.TaminKonandehSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("TaminKonandehLoginSN", user.TaminKonandehLoginSN.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-        new("VahedeTejariSN", user.VahedeTejariSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ""),
+        //new("VahedeTejariSN", user.TaminKonandehSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ""),
         new("IsAdmin", (user.IsAdmin ?? false).ToString())
     };
     if (user.IsAdmin == true) claims.Add(new Claim(ClaimTypes.Role, "admin"));

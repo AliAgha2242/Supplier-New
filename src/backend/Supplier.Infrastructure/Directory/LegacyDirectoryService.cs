@@ -208,7 +208,7 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
     public async Task<IReadOnlyList<LegacyLookupOption>> GetCustomerTypesAsync(CancellationToken cancellationToken)
     {
         const string sql = """
-            SELECT NoeAsnafSN AS Id, NoeAsnafDs AS Title
+            SELECT Cast(NoeAsnafSN as varchar) AS Id, NoeAsnafDs AS Title
             FROM dbo.Vw_wrpNoeAsnaf
             ORDER BY NoeAsnafSN;
             """;
