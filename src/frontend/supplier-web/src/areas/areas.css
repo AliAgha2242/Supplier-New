@@ -487,3 +487,8 @@ body{background:#f0f3e9;color:#263321}
   .report-workspace.report-result-only::before{background-position:8px 55%;background-size:70vw;opacity:.09}
   .report-result-only .report-workspace-grid.report-result-grid{height:calc(100dvh - 64px)!important}
 }
+
+/* Keep the brand watermark above the page background but below app content. */
+#root{position:relative;isolation:isolate}
+#root::before{z-index:0!important}
+#root>*{position:relative;z-index:1}
