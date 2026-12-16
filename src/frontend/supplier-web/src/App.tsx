@@ -49,6 +49,12 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Enforce the single supported appearance across login, portal and admin.
+  useEffect(() => {
+    document.documentElement.dataset.theme = "light";
+    localStorage.removeItem("supplier.theme");
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetch(`${API_BASE}/api/auth/me`, { credentials: "include" })
