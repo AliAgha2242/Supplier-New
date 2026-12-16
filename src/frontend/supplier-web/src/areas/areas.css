@@ -1068,3 +1068,19 @@ html body .report-result-grid .ag-center-cols-container,
 html body .report-result-grid .ag-center-cols-clipper{
   background:#f4f9fb!important;
 }
+
+
+/* Single light appearance: keep the Qasem Iran watermark clearly visible
+   behind the whole application, including smaller desktop windows. */
+#root::before{
+  opacity:1!important;
+  filter:contrast(1.5) saturate(1.35)!important;
+  background-size:min(42vw,520px)!important;
+}
+@media(max-width:900px){
+  #root::before{
+    opacity:.24!important;
+    filter:contrast(1.5) saturate(1.35)!important;
+    background-size:min(72vw,360px)!important;
+  }
+}
