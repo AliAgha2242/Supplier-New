@@ -971,3 +971,100 @@ html body .report-result-grid .ag-header-viewport,
 html body .report-result-grid .ag-header-container{
   direction:rtl!important;
 }
+
+
+/* Default report workspace artwork sits lower to keep the Qasem mark inside
+   the visible canvas, both on the parameter page and standalone grid page. */
+html body .report-workspace:not(.report-result-only)::before{
+  background-position:center 75%!important;
+}
+html body .report-workspace.report-result-only::before{
+  background-position:center 72%!important;
+}
+
+/* Direct Excel export sits beside report execution on the parameter screen. */
+.report-action-buttons{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.report-direct-export{
+  min-height:42px;
+  border:1px solid #c8dce5!important;
+  background:#edf6f9!important;
+  color:#24566a!important;
+}
+.report-direct-export:hover:not(:disabled){
+  background:#e0f0f5!important;
+}
+.report-direct-export:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:650px){
+  .report-action-buttons{width:100%;flex-direction:column;align-items:stretch}
+  .report-action-buttons button{width:100%}
+}
+
+/* Match the supplied legacy report screenshot: clean white rows alternating
+   with a very light blue, fine blue dividers, and a quiet blue header. */
+html body .report-workspace.report-result-only{
+  background:#f4f9fb!important;
+  color:#18394a!important;
+}
+html body .report-workspace.report-result-only .report-result-title h2{
+  color:#18394a!important;
+}
+html body .report-workspace.report-result-only::before{
+  background-position:center 72%!important;
+  background-size:80% auto!important;
+  opacity:.22!important;
+  filter:saturate(1.05) contrast(1.04)!important;
+}
+html body .report-result-grid{
+  --ag-background-color:#f4f9fb!important;
+  --ag-foreground-color:#173b4c!important;
+  --ag-header-background-color:#eaf4f8!important;
+  --ag-header-foreground-color:#173b4c!important;
+  --ag-border-color:#c8dce5!important;
+  --ag-row-hover-color:#d8edf4!important;
+  --ag-odd-row-background-color:transparent!important;
+}
+html body .report-result-grid .ag-root-wrapper,
+html body .report-result-grid .ag-header,
+html body .report-result-grid .ag-header-viewport,
+html body .report-result-grid .ag-header-container,
+html body .report-result-grid .ag-paging-panel{
+  background:#eaf4f8!important;
+  border-color:#c8dce5!important;
+}
+html body .report-result-grid .ag-header-cell,
+html body .report-result-grid .ag-header-group-cell,
+html body .report-result-grid .ag-paging-panel{
+  color:#173b4c!important;
+}
+html body .report-result-grid .ag-row.report-row-cream .ag-cell{
+  background:#ffffff!important;
+  color:#173b4c!important;
+  border-color:#d5e5eb!important;
+}
+html body .report-result-grid .ag-row.report-row-gray .ag-cell{
+  background:#e6f3f8!important;
+  color:#173b4c!important;
+  border-color:#d0e3eb!important;
+}
+html body .report-result-grid .ag-row:not(.report-sum-row):hover .ag-cell{
+  background:#d8edf4!important;
+}
+html body .report-result-grid .ag-row.report-sum-row .ag-cell{
+  background:#d2e8f0!important;
+  color:#153c50!important;
+  font-weight:800;
+}
+html body .report-result-grid .ag-cell{
+  border-right-color:#d0e1e8!important;
+}
+html body .report-result-grid .ag-body-viewport,
+html body .report-result-grid .ag-center-cols-viewport,
+html body .report-result-grid .ag-center-cols-container,
+html body .report-result-grid .ag-center-cols-clipper{
+  background:#f4f9fb!important;
+}

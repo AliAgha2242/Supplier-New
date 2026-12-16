@@ -408,7 +408,7 @@ export default function ReportWorkspace({reportName,onBack}:Props) {
         {loadingLookups?<div className="area-loading">در حال دریافت فهرست‌های انتخابی...</div>:fields.length===0?<div className="area-empty">این گزارش پارامتر ورودی ندارد.</div>:<div className="report-filter-grid">{fields.map(renderField)}</div>}
         {lookupErrors.length>0&&<div className="area-alert error">برخی فهرست‌های انتخابی بارگذاری نشدند: {lookupErrors.join(" ")}</div>}
         {productLoading&&<div className="area-loading">در حال دریافت فهرست کالاها...</div>}
-        <div className="report-actions"><button className="area-primary" disabled={busy||loadingLookups||productLoading} onClick={()=>void run()}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش در تب جدید"}</button><span>پارامترها را همین‌جا تنظیم کنید؛ نتیجه در تب جدید باز می‌شود.</span></div>
+        <div className="report-actions"><div className="report-action-buttons"><button className="area-primary" disabled={busy||loadingLookups||productLoading} onClick={()=>void run()}><Play size={16}/>{busy?"در حال اجرا...":"اجرای گزارش در تب جدید"}</button><button type="button" className="area-secondary report-direct-export" disabled={exporting||loadingLookups||productLoading} onClick={()=>void exportExcel()}><Download size={16}/>{exporting?"در حال تهیه اکسل...":"دریافت اکسل مستقیم"}</button></div><span>می‌توانید فقط فایل اکسل را دریافت کنید، بدون باز کردن صفحه گزارش.</span></div>
       </section>
     </>}
   </section>;
