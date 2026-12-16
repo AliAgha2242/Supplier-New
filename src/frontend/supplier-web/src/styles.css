@@ -88,7 +88,7 @@
 :root[data-theme=dark]{--surface:#20291d;--surface-2:#171f16;--text:#edf3e6;--muted:#aab89b;--border:#394832;--sidebar:#20291d;--accent:#a5c96b;--accent-soft:#334426;--shadow:0 10px 28px #0004}
 body{background:var(--surface-2);color:var(--text)}
 #root{isolation:isolate;min-height:100vh}
-#root::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url('/assets/qasem-watermark.webp');background-repeat:no-repeat;background-position:18% 52%;background-size:min(34vw,390px);opacity:.105}
+#root::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url('/assets/qasem-watermark.webp');background-repeat:no-repeat;background-position:18% 52%;background-size:min(34vw,390px);opacity:1}
 .brand-mark,.workspace-logo{background:#edf4df;color:#557b22;box-shadow:none}
 .brand-mark{background-image:url('https://upload.wikimedia.org/wikipedia/commons/a/a3/Minoo.svg');background-repeat:no-repeat;background-position:center;background-size:contain}
 .brand-mark svg{display:none}

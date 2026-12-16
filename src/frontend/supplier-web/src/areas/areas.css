@@ -379,7 +379,7 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 :root{--m-green:#557b22;--m-green-dark:#34551b;--m-cream:#f2f5e9;--m-border:#dfe7d4}
 body{background:#f0f3e9;color:#263321}
 #root{isolation:isolate;min-height:100vh}
-#root::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url('/assets/qasem-watermark.webp');background-repeat:no-repeat;background-position:17% 53%;background-size:min(34vw,390px);opacity:.105}
+/* #root::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:url('/assets/qasem-watermark.webp');background-repeat:no-repeat;background-position:17% 53%;background-size:min(34vw,390px);opacity:.105} */
 .area-auth{background:radial-gradient(circle at 15% 15%,#e5edcf,transparent 38%),linear-gradient(135deg,#f5f7ef,#eaf0df)}
 .area-auth-card,.area-panel,.area-modal,.portal-report,.portal-settings{background:rgba(251,252,247,.94);border-color:#dfe7d4;box-shadow:0 12px 32px rgba(48,72,26,.08)}
 .area-logo,.area-brand>span{background-color:#edf4df;color:#557b22}
@@ -415,7 +415,7 @@ body{background:#f0f3e9;color:#263321}
   isolation:isolate;
   background:rgba(240,243,233,.92)!important;
 }
-.report-workspace.report-result-only::before{
+/* .report-workspace.report-result-only::before{
   content:"";
   position:absolute;
   inset:0;
@@ -425,8 +425,8 @@ body{background:#f0f3e9;color:#263321}
   background-repeat:no-repeat;
   background-position:clamp(12px,5vw,76px) 52%;
   background-size:min(42vw,520px);
-  opacity:.16;
-}
+  opacity:1;
+} */
 .report-workspace.report-result-only>*{position:relative;z-index:1}
 .report-result-only .report-workspace-grid.report-result-grid{
   flex:1 1 0;
@@ -501,7 +501,7 @@ body{background:#f0f3e9;color:#263321}
   isolation:isolate;
   overflow:hidden;
 }
-.area-auth::before{
+/* .area-auth::before{
   content:"";
   position:absolute;
   inset:0;
@@ -511,8 +511,8 @@ body{background:#f0f3e9;color:#263321}
   background-repeat:no-repeat;
   background-position:18% 52%;
   background-size:min(40vw,420px);
-  opacity:.10;
-}
+  opacity:1;
+} */
 .area-auth-card{position:relative;z-index:1}
 .area-logo{
   width:72px!important;
@@ -535,7 +535,7 @@ body{background:#f0f3e9;color:#263321}
   position:relative;
   isolation:isolate;
 }
-.report-workspace:not(.report-result-only)::before{
+/* .report-workspace:not(.report-result-only)::before{
   content:"";
   position:absolute;
   inset:0;
@@ -545,8 +545,8 @@ body{background:#f0f3e9;color:#263321}
   background-repeat:no-repeat;
   background-position:8% 52%;
   background-size:min(34vw,390px);
-  opacity:.13;
-}
+  opacity:1;
+} */
 .report-workspace:not(.report-result-only)>*{position:relative;z-index:1}
 .report-workspace-brand{
   display:flex;
