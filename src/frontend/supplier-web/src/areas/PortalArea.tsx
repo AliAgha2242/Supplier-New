@@ -14,7 +14,7 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
   const [error,setError]=useState("");
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>window.innerWidth<=650);
-  const [theme,setTheme]=useState<"light"|"dark"|"system">(()=> (localStorage.getItem("supplier.theme") as "light"|"dark"|"system")||"system");
+  const [theme,setTheme]=useState<"light"|"dark"|"system">(()=> {const saved=localStorage.getItem("supplier.theme");return saved==="dark"||saved==="light"?saved:"light";});
   const [accent,setAccent]=useState(()=>localStorage.getItem("supplier.accent")||"violet");
   const [fontFamily,setFontFamily]=useState(()=>localStorage.getItem("supplier.font")||"Vazirmatn");
   const [fontScale,setFontScale]=useState(()=>Number(localStorage.getItem("supplier.fontScale")||"1"));
