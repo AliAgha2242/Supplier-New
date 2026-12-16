@@ -20,7 +20,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "Supplier.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        // The Vite dev proxy calls the API over HTTPS, but the browser may
+        // access Vite over plain HTTP (for example http://10.0.0.1:5173).
+        // SameAsRequest would then emit a Secure cookie that the browser
+        // rejects on that HTTP origin. Keep dev cookies non-Secure; require
+        // Secure cookies in every non-development environment.
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.None
+            : CookieSecurePolicy.Always;
         options.SlidingExpiration = true;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.Events.OnRedirectToLogin = context =>
