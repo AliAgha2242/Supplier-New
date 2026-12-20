@@ -312,8 +312,17 @@ admin.MapPut("/access-groups/{groupId:decimal}", async (decimal groupId, UpdateA
     await directory.UpdateAccessGroupAsync(groupId, request, ct) ? Results.NoContent() : Results.NotFound());
 
 admin.MapDelete("/access-groups/{groupId:decimal}", async (decimal groupId, LegacyDirectoryService directory, CancellationToken ct) =>
-    await directory.DeleteAccessGroupAsync(groupId, ct) ? Results.NoContent() :
-        Results.Conflict(new { message = "گروه وجود ندارد یا هنوز گزارش/عضو وابسته دارد." }));
+{
+    try
+    {
+        return await directory.DeleteAccessGroupAsync(groupId, ct) ? Results.NoContent() :
+            Results.Conflict(new { message = "گروه وجود ندارد یا هنوز گزارش/عضو وابسته دارد." });
+    }
+    catch (SqlException)
+    {
+        return Results.Conflict(new { message = "به دلیل وجود وابستگی در جداول دیگر، حذف گروه امکان‌پذیر نیست." });
+    }
+});
 
 admin.MapPut("/access-groups/{groupId:decimal}/reports", async (decimal groupId, GroupReportsRequest request, LegacyDirectoryService directory, CancellationToken ct) =>
     request.ReportNames is null ? Results.BadRequest() :
