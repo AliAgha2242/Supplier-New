@@ -289,9 +289,7 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
     public async Task<IReadOnlyList<LegacyLookupOption>> GetAllSuppliersForAdminAsync(CancellationToken cancellationToken)
     {
         await using var connection = new SqlConnection(ConnectionString);
-        var rows = await connection.QueryAsync<LegacySupplierLookup>(
-            new CommandDefinition("GetTaminKonandeh", new { TaminKonandehSN = (decimal?)null },
-                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+        var rows = await connection.QueryAsync<LegacySupplierLookup>("select VahedeTejariSN TaminKonandehSN,VahedeTejariDs TaminKonandehDs from paVahedeTejari where VahedeTejariStatus = 1");
         return rows.OrderBy(x => x.TaminKonandehSN).Select(x => new LegacyLookupOption(
             x.TaminKonandehSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
             x.TaminKonandehDs ?? "")).ToArray();

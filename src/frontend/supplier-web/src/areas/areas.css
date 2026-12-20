@@ -21,15 +21,19 @@ body{font-family:var(--app-font-family,Vazirmatn,Tahoma,sans-serif)}
 .area-topbar h1{font-size:23px;font-weight:800}
 .area-breadcrumb{font-size:13px}
 .area-content{padding:32px 34px 64px}
+
 .area-intro{margin-bottom:26px}
 .area-intro span{font-size:13px;color:var(--accent,#3478e5)}
 .area-intro h2{font-size:27px;font-weight:800}
 .area-intro p{font-size:14px;line-height:2.1}
 .area-intro>strong{font-size:14px;background:var(--accent-soft,#eaf2ff);color:var(--accent,#3478e5)}
 .area-panel{border-radius:17px;box-shadow:0 8px 28px #1720330a}
+.area-panel{padding-inline: inherit;}
+
 .area-panel-head{padding:22px 24px}
 .area-panel-head h3{font-size:17px}
 .area-panel-head p{font-size:13px}
+
 .area-table th{font-size:13px;padding:16px 20px;background:var(--surface-2,#f7f8fc);color:var(--muted,#727d91)}
 .area-table td{font-size:14px;padding:17px 20px;border-color:var(--border,#e8ebf2)}
 .area-table td b{font-size:15px}
