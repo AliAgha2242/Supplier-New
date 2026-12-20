@@ -273,4 +273,165 @@ public sealed class LegacyDirectoryService(IConfiguration configuration)
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
+
+    // Legacy tables do not use IDENTITY. Generate keys under SERIALIZABLE
+    // transactions with UPDLOCK/HOLDLOCK to avoid concurrent MAX()+1 collisions.
+    private static async Task<decimal> NextIdAsync(
+        SqlConnection connection, System.Data.Common.DbTransaction transaction,
+        string table, string column, CancellationToken cancellationToken)
+    {
+        // table/column are fixed internal constants, never user input.
+        var sql = $"SELECT ISNULL(MAX([{column}]), 0) + 1 FROM dbo.[{table}] WITH (UPDLOCK, HOLDLOCK);";
+        return await connection.ExecuteScalarAsync<decimal>(
+            new CommandDefinition(sql, transaction: transaction, cancellationToken: cancellationToken));
+    }
+
+    public async Task<IReadOnlyList<LegacyLookupOption>> GetAllSuppliersForAdminAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        var rows = await connection.QueryAsync<LegacySupplierLookup>(
+            new CommandDefinition("GetTaminKonandeh", new { TaminKonandehSN = (decimal?)null },
+                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+        return rows.OrderBy(x => x.TaminKonandehSN).Select(x => new LegacyLookupOption(
+            x.TaminKonandehSN?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
+            x.TaminKonandehDs ?? "")).ToArray();
+    }
+
+    public async Task<decimal> CreateUserAsync(CreateLegacyUserRequest request, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var duplicate = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(1) FROM dbo.wrpTaminKonandehLogin WITH (UPDLOCK, HOLDLOCK) WHERE UserName=@UserName;",
+            new { request.UserName }, tx, cancellationToken: cancellationToken));
+        if (duplicate > 0) throw new InvalidOperationException("این نام کاربری قبلاً ثبت شده است.");
+        var id = await NextIdAsync(connection, tx, "wrpTaminKonandehLogin", "TaminKonandehLoginSN", cancellationToken);
+        await connection.ExecuteAsync(new CommandDefinition("""
+            INSERT dbo.wrpTaminKonandehLogin
+                (TaminKonandehLoginSN,TaminKonandehSN,UserName,Password,LPasswordTag,FlagAdmin,
+                 PasswordEn,UserType,OperatorName,Tel,LastEdit,SpecialUser,ShowVazn,ApiHash,UserStatus)
+            VALUES
+                (@Id,@SupplierId,@UserName,@Password,0,@IsAdmin,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,@UserStatus);
+            """, new { Id=id, request.SupplierId, request.UserName, request.Password,
+                request.IsAdmin, request.UserStatus }, tx, cancellationToken: cancellationToken));
+        await tx.CommitAsync(cancellationToken);
+        return id;
+    }
+
+    public async Task<bool> UpdateUserAsync(decimal loginId, UpdateLegacyUserRequest request, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var exists = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(1) FROM dbo.wrpTaminKonandehLogin WITH (UPDLOCK,HOLDLOCK) WHERE TaminKonandehLoginSN=@loginId;",
+            new { loginId }, tx, cancellationToken: cancellationToken));
+        if (exists == 0) return false;
+        var duplicate = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(1) FROM dbo.wrpTaminKonandehLogin WHERE UserName=@UserName AND TaminKonandehLoginSN<>@loginId;",
+            new { request.UserName, loginId }, tx, cancellationToken: cancellationToken));
+        if (duplicate > 0) throw new InvalidOperationException("این نام کاربری قبلاً ثبت شده است.");
+        var sql = """
+            UPDATE dbo.wrpTaminKonandehLogin
+            SET TaminKonandehSN=@SupplierId, UserName=@UserName,
+                FlagAdmin=@IsAdmin, UserStatus=@UserStatus,
+                Password=CASE WHEN @Password IS NULL OR @Password='' THEN Password ELSE @Password END,
+                PasswordEn=NULL
+            WHERE TaminKonandehLoginSN=@loginId;
+            """;
+        await connection.ExecuteAsync(new CommandDefinition(sql, new { loginId, request.SupplierId,
+            request.UserName, request.Password, request.IsAdmin, request.UserStatus }, tx,
+            cancellationToken: cancellationToken));
+        await tx.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> DeleteUserAsync(decimal loginId, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        var affected = await connection.ExecuteAsync(new CommandDefinition(
+            "DELETE FROM dbo.wrpTaminKonandehLogin WHERE TaminKonandehLoginSN=@loginId;",
+            new { loginId }, cancellationToken: cancellationToken));
+        return affected > 0;
+    }
+
+    public async Task<decimal> CreateAccessGroupAsync(CreateAccessGroupRequest request, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var duplicate = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(1) FROM dbo.TblGroupAccessTaminKonandeh WITH (UPDLOCK,HOLDLOCK) WHERE GroupAccessTaminKonandehNO=@Number;",
+            new { request.Number }, tx, cancellationToken: cancellationToken));
+        if (duplicate > 0) throw new InvalidOperationException("شماره گروه تکراری است.");
+        var id = await NextIdAsync(connection, tx, "TblGroupAccessTaminKonandeh", "GroupAccessTaminKonandehSN", cancellationToken);
+        await connection.ExecuteAsync(new CommandDefinition("""
+            INSERT dbo.TblGroupAccessTaminKonandeh
+                (GroupAccessTaminKonandehSN,GroupAccessTaminKonandehNO,GroupAccessTaminKonandehDS)
+            VALUES (@Id,@Number,@Title);
+            """, new { Id=id, request.Number, request.Title }, tx, cancellationToken: cancellationToken));
+        await tx.CommitAsync(cancellationToken);
+        return id;
+    }
+
+    public async Task<bool> UpdateAccessGroupAsync(decimal groupId, UpdateAccessGroupRequest request, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        var affected = await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE dbo.TblGroupAccessTaminKonandeh
+            SET GroupAccessTaminKonandehNO=@Number, GroupAccessTaminKonandehDS=@Title
+            WHERE GroupAccessTaminKonandehSN=@groupId;
+            """, new { groupId, request.Number, request.Title }, cancellationToken: cancellationToken));
+        return affected > 0;
+    }
+
+    public async Task<bool> DeleteAccessGroupAsync(decimal groupId, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var referenced = await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
+            SELECT
+              (SELECT COUNT(1) FROM dbo.TblDetailAccessReport WHERE GroupAccessTaminKonandehSN=@groupId) +
+              (SELECT COUNT(1) FROM dbo.TblDetailAccessTaminKonandeh WHERE GroupAccessTaminKonandehSN=@groupId);
+            """, new { groupId }, tx, cancellationToken: cancellationToken));
+        if (referenced > 0) return false;
+        var affected = await connection.ExecuteAsync(new CommandDefinition(
+            "DELETE dbo.TblGroupAccessTaminKonandeh WHERE GroupAccessTaminKonandehSN=@groupId;",
+            new { groupId }, tx, cancellationToken: cancellationToken));
+        await tx.CommitAsync(cancellationToken);
+        return affected > 0;
+    }
+
+    public async Task<bool> SetGroupReportsAsync(decimal groupId, IReadOnlyCollection<string> reportNames, CancellationToken cancellationToken)
+    {
+        var names = reportNames.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var exists = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(1) FROM dbo.TblGroupAccessTaminKonandeh WHERE GroupAccessTaminKonandehSN=@groupId;",
+            new { groupId }, tx, cancellationToken: cancellationToken));
+        if (exists == 0) return false;
+        await connection.ExecuteAsync(new CommandDefinition(
+            "DELETE dbo.TblDetailAccessReport WHERE GroupAccessTaminKonandehSN=@groupId;",
+            new { groupId }, tx, cancellationToken: cancellationToken));
+        foreach (var name in names)
+        {
+            var id = await NextIdAsync(connection, tx, "TblDetailAccessReport", "DetailAccessReportSN", cancellationToken);
+            await connection.ExecuteAsync(new CommandDefinition("""
+                INSERT dbo.TblDetailAccessReport(DetailAccessReportSN,GroupAccessTaminKonandehSN,ReportName)
+                VALUES(@id,@groupId,@name);
+                """, new { id, groupId, name }, tx, cancellationToken: cancellationToken));
+        }
+        await tx.CommitAsync(cancellationToken);
+        return true;
+    }
 }
+
+public sealed record CreateLegacyUserRequest(decimal SupplierId, string UserName, string Password, bool IsAdmin, bool UserStatus);
+public sealed record UpdateLegacyUserRequest(decimal SupplierId, string UserName, string? Password, bool IsAdmin, bool UserStatus);
+public sealed record CreateAccessGroupRequest(string Number, string Title);
+public sealed record UpdateAccessGroupRequest(string Number, string Title);

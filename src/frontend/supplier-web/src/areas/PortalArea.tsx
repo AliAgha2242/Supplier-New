@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Command, FileText, LogOut, Monitor, Moon, Palette, PanelRightClose, PanelRightOpen, Search, Settings, ShieldCheck, Sun, Type, X } from "lucide-react";
+import { Check, Command, FileText, LogOut, Palette, PanelRightClose, PanelRightOpen, Search, Settings, ShieldCheck, Type, X } from "lucide-react";
 import ReportWorkspace from "./ReportWorkspace";
 
 type SessionUser={displayName:string;userName:string};
@@ -14,32 +14,23 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
   const [error,setError]=useState("");
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>window.innerWidth<=650);
-  const [theme,setTheme]=useState<"light"|"dark"|"system">(()=> {const saved=localStorage.getItem("supplier.theme");return saved==="dark"||saved==="light"?saved:"light";});
   const [accent,setAccent]=useState(()=>localStorage.getItem("supplier.accent")||"violet");
   const [fontFamily,setFontFamily]=useState(()=>localStorage.getItem("supplier.font")||"Vazirmatn");
   const [fontScale,setFontScale]=useState(()=>Number(localStorage.getItem("supplier.fontScale")||"1"));
   useEffect(()=>{fetch(`${API}/api/reports`,{credentials:"include"}).then(async r=>{if(!r.ok)throw new Error("دریافت گزارش‌های مجاز انجام نشد.");setReports(await r.json());}).catch(e=>setError(e instanceof Error?e.message:"خطا در دریافت گزارش‌ها")).finally(()=>setLoading(false));},[]);
   useEffect(()=>{
-    localStorage.setItem("supplier.theme",theme);
+    localStorage.removeItem("supplier.theme");
     localStorage.setItem("supplier.accent",accent);
     localStorage.setItem("supplier.font",fontFamily);
     localStorage.setItem("supplier.fontScale",String(fontScale));
     const root=document.documentElement;
-    const resolved=theme==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;
-    root.dataset.theme=resolved;
+    root.dataset.theme="light";
     root.dataset.accent=accent;
     root.style.setProperty("--font-scale",String(fontScale));
     const stacks:Record<string,string>={Vazirmatn:"Vazirmatn, Tahoma, sans-serif",Tahoma:"Tahoma, Arial, sans-serif",Arial:"Arial, Tahoma, sans-serif","Noto Sans Arabic":"'Noto Sans Arabic', Tahoma, sans-serif"};
     root.style.setProperty("--app-font-family",stacks[fontFamily]||stacks.Vazirmatn);
     root.style.fontFamily="var(--app-font-family)";
-  },[theme,accent,fontFamily,fontScale]);
-  useEffect(()=>{
-    if(theme!=="system")return;
-    const media=window.matchMedia("(prefers-color-scheme: dark)");
-    const update=()=>{document.documentElement.dataset.theme=media.matches?"dark":"light";};
-    media.addEventListener("change",update);
-    return ()=>media.removeEventListener("change",update);
-  },[theme]);
+  },[accent,fontFamily,fontScale]);
   const filtered=useMemo(()=>reports.filter(r=>(labels[r]??r).toLocaleLowerCase().includes(query.toLocaleLowerCase())||r.toLocaleLowerCase().includes(query.toLocaleLowerCase())),[reports,query]);
   const reportGroups=useMemo(()=>{
     const definitions=[
@@ -81,16 +72,14 @@ export default function PortalArea({user,onLogout}:{user:SessionUser;onLogout:()
       <section className="portal-settings" role="dialog" aria-modal="true" aria-labelledby="portal-settings-title">
         <header><div><span>شخصی‌سازی محیط کار</span><h2 id="portal-settings-title">تنظیمات ظاهری</h2><p>تنظیمات فقط برای همین مرورگر ذخیره می‌شوند.</p></div><button className="area-icon-btn" onClick={()=>setSettingsOpen(false)} aria-label="بستن"><X size={19}/></button></header>
         <div className="portal-settings-body">
-          <section className="portal-setting-section"><div className="portal-setting-title"><Sun size={17}/><b>پوسته برنامه</b></div><div className="portal-theme-options">
-            {([{id:"light",label:"روشن",Icon:Sun},{id:"dark",label:"تیره",Icon:Moon},{id:"system",label:"سیستم",Icon:Monitor}] as const).map(x=><button key={x.id} className={theme===x.id?"chosen":""} onClick={()=>setTheme(x.id)}><x.Icon size={18}/>{x.label}{theme===x.id&&<Check size={14}/>}</button>)}
-          </div></section>
+          
           <section className="portal-setting-section"><div className="portal-setting-title"><Palette size={17}/><b>رنگ اصلی</b></div><div className="portal-accent-options">
             {([{id:"violet",label:"بنفش",color:"#6955df"},{id:"blue",label:"آبی",color:"#3478e5"},{id:"emerald",label:"سبز",color:"#079b78"},{id:"rose",label:"صورتی",color:"#df547d"},{id:"amber",label:"کهربایی",color:"#d58a21"}]).map(x=><button key={x.id} title={x.label} aria-label={x.label} className={accent===x.id?"chosen":""} style={{background:x.color}} onClick={()=>setAccent(x.id)}>{accent===x.id&&<Check size={16}/>}</button>)}
           </div></section>
           <section className="portal-setting-section"><div className="portal-setting-title"><Type size={17}/><b>نوع فونت</b></div><select className="portal-font-select" value={fontFamily} onChange={e=>setFontFamily(e.target.value)}><option value="Vazirmatn">وزیرمتن</option><option value="Tahoma">Tahoma</option><option value="Arial">Arial</option><option value="Noto Sans Arabic">Noto Sans Arabic</option></select></section>
           <section className="portal-setting-section"><div className="portal-setting-title"><Type size={17}/><b>اندازه نوشته‌ها</b><strong>{Math.round(fontScale*100)}٪</strong></div><input className="portal-font-range" type="range" min="0.9" max="1.25" step="0.05" value={fontScale} onChange={e=>setFontScale(Number(e.target.value))}/><div className="portal-font-range-labels"><span>کوچک</span><span>معمولی</span><span>بزرگ</span></div></section>
         </div>
-        <footer><button className="area-secondary" onClick={()=>{setTheme("system");setAccent("violet");setFontFamily("Vazirmatn");setFontScale(1);}}>بازنشانی تنظیمات</button><button className="area-primary" onClick={()=>setSettingsOpen(false)}>اعمال و بستن</button></footer>
+        <footer><button className="area-secondary" onClick={()=>{setAccent("violet");setFontFamily("Vazirmatn");setFontScale(1);}}>بازنشانی تنظیمات</button><button className="area-primary" onClick={()=>setSettingsOpen(false)}>اعمال و بستن</button></footer>
       </section>
     </div>}
   </div>;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Command, FileText, KeyRound, LogOut, PanelRightClose, PanelRightOpen, RefreshCw, Search, ShieldCheck, Users, X } from "lucide-react";
 import ReportWorkspace from "./ReportWorkspace";
+import AdminCrudPanel from "./AdminCrudPanel";
 
 type User = { taminKonandehLoginSN:number; taminKonandehSN:number; taminKonandehDs:string|null; userName:string; isAdmin:boolean|null; userStatus:boolean|null; taminKonandehNo:string|null };
 type Group = { groupAccessTaminKonandehSN:number; groupAccessTaminKonandehNO:string|null; groupAccessTaminKonandehDS:string|null; reports:string[]; userIds:number[] };
@@ -81,6 +82,7 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
       <section className="area-content">
         {error&&<div className="area-alert error">{error}</div>}{notice&&<div className="area-alert success">{notice}</div>}
         {tab==="users"&&<>
+          <AdminCrudPanel mode="users"/>
           <div className="area-intro"><div><span>مدیریت دسترسی گزارش‌ها</span><h2>تأمین‌کنندگان</h2><p>برای هر تأمین‌کننده یک یا چند گروه دسترسی انتخاب کنید. گزارش‌های متصل به آن گروه‌ها برای کاربر نمایش داده می‌شوند.</p></div><strong>{users.length} حساب کاربری</strong></div>
           <div className="area-panel">
             <div className="area-panel-head"><div><h3>فهرست کاربران</h3><p>اطلاعات از View اصلی سامانه خوانده می‌شود.</p></div><label className="area-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جستجوی نام، کد یا نام کاربری"/></label></div>
@@ -94,7 +96,7 @@ export default function AdminArea({user,onLogout}:{user:SessionUser;onLogout:()=
           <div className="area-panel"><div className="area-table-wrap"><table className="area-table"><thead><tr><th>نام گزارش</th><th>شناسه فنی</th><th>وضعیت دسترسی</th><th>عملیات</th></tr></thead><tbody>{reports.map(name=><tr key={name}><td><b>{name}</b></td><td dir="ltr">{name}</td><td><span className="area-status on">دسترسی مدیر فعال</span></td><td><button className="area-small-btn" onClick={()=>setSelectedReport(name)}>باز کردن گزارش</button></td></tr>)}</tbody></table>{reports.length===0&&<div className="area-empty">گزارشی در جدول دسترسی گزارش‌ها پیدا نشد.</div>}</div></div>
         </>}
         {tab==="reports"&&selectedReport&&<ReportWorkspace reportName={selectedReport} onBack={()=>setSelectedReport("")}/ >}
-        {tab==="groups"&&<><div className="area-intro"><div><span>ساختار دسترسی</span><h2>گروه‌های دسترسی</h2><p>هر گروه مجموعه‌ای از گزارش‌ها و تأمین‌کنندگان عضو را در خود نگه می‌دارد.</p></div><strong>{groups.length} گروه</strong></div><div className="area-group-grid">{groups.map(g=><article className="area-panel area-group" key={g.groupAccessTaminKonandehSN}><div className="area-group-title"><ShieldCheck size={20}/><div><b>{g.groupAccessTaminKonandehDS||"گروه بدون عنوان"}</b><small>کد گروه: {g.groupAccessTaminKonandehNO||g.groupAccessTaminKonandehSN}</small></div></div><div className="area-group-stats"><span><Users size={15}/>{g.userIds.length} تأمین‌کننده</span><span><FileText size={15}/>{g.reports.length} گزارش</span></div><div className="area-chip-list">{g.reports.map(r=><span key={r}>{r}</span>)}</div></article>)}</div></>}
+        {tab==="groups"&&<AdminCrudPanel mode="groups"/>}
       </section>
     </main>
     {selected&&<div className="area-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><section className="area-modal" role="dialog" aria-modal="true" aria-labelledby="assignment-title">

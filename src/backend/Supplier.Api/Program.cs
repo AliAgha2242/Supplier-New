@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.Data.SqlClient;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Supplier.Api;
@@ -62,8 +63,64 @@ app.AddAdminRouhteGroup(admin);
 
 
 
+
+admin.MapGet("/lookups/suppliers", async (LegacyDirectoryService directory, CancellationToken ct) =>
+    Results.Ok(await directory.GetAllSuppliersForAdminAsync(ct)));
+
+admin.MapPost("/users", async (CreateLegacyUserRequest request, LegacyDirectoryService directory, CancellationToken ct) =>
+{
+    if (request.SupplierId <= 0 || string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrWhiteSpace(request.Password))
+        return Results.BadRequest(new { message = "تأمین‌کننده، نام کاربری و رمز عبور الزامی است." });
+    try { return Results.Created($"/api/admin/users", new { taminKonandehLoginSN = await directory.CreateUserAsync(request, ct) }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }
+});
+
+admin.MapPut("/users/{loginId:decimal}", async (decimal loginId, UpdateLegacyUserRequest request, LegacyDirectoryService directory, CancellationToken ct) =>
+{
+    if (loginId <= 0 || request.SupplierId <= 0 || string.IsNullOrWhiteSpace(request.UserName))
+        return Results.BadRequest(new { message = "اطلاعات کاربر معتبر نیست." });
+    try { return await directory.UpdateUserAsync(loginId, request, ct) ? Results.NoContent() : Results.NotFound(); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }
+});
+
+admin.MapDelete("/users/{loginId:decimal}", async (decimal loginId, LegacyDirectoryService directory, CancellationToken ct) =>
+{
+    try { return await directory.DeleteUserAsync(loginId, ct) ? Results.NoContent() : Results.NotFound(); }
+    catch (SqlException) { return Results.Conflict(new { message = "این حساب به سوابق دیگری وابسته است؛ ابتدا وضعیت وابستگی‌ها را بررسی کنید." }); }
+});
+
+admin.MapPost("/access-groups", async (CreateAccessGroupRequest request, LegacyDirectoryService directory, CancellationToken ct) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Number) || string.IsNullOrWhiteSpace(request.Title))
+        return Results.BadRequest(new { message = "شماره و عنوان گروه الزامی است." });
+    try { return Results.Created("/api/admin/access-groups", new { groupAccessTaminKonandehSN = await directory.CreateAccessGroupAsync(request, ct) }); }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }
+});
+
+admin.MapPut("/access-groups/{groupId:decimal}", async (decimal groupId, UpdateAccessGroupRequest request, LegacyDirectoryService directory, CancellationToken ct) =>
+    await directory.UpdateAccessGroupAsync(groupId, request, ct) ? Results.NoContent() : Results.NotFound());
+
+admin.MapDelete("/access-groups/{groupId:decimal}", async (decimal groupId, LegacyDirectoryService directory, CancellationToken ct) =>
+{
+    try
+    {
+        return await directory.DeleteAccessGroupAsync(groupId, ct) ? Results.NoContent() :
+            Results.Conflict(new { message = "گروه وجود ندارد یا هنوز گزارش/عضو وابسته دارد." });
+    }
+    catch (SqlException)
+    {
+        return Results.Conflict(new { message = "به دلیل وجود وابستگی در جداول دیگر، حذف گروه امکان‌پذیر نیست." });
+    }
+});
+
+admin.MapPut("/access-groups/{groupId:decimal}/reports", async (decimal groupId, GroupReportsRequest request, LegacyDirectoryService directory, CancellationToken ct) =>
+    request.ReportNames is null ? Results.BadRequest() :
+    await directory.SetGroupReportsAsync(groupId, request.ReportNames, ct) ? Results.NoContent() : Results.NotFound());
+
+
 app.Run();
 
 public sealed record LoginRequest(string UserName, string Password);
 public sealed record AccessGroupAssignmentRequest(IReadOnlyList<decimal> GroupIds);
+public sealed record GroupReportsRequest(IReadOnlyList<string> ReportNames);
 public partial class Program { }
